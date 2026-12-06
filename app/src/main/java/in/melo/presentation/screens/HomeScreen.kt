@@ -526,10 +526,6 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
         homeScope.launch { listState.animateScrollToItem(0) }
     }
     val density = LocalDensity.current
-    val scrollThresholdPx = remember(density) { with(density) { 180.dp.toPx() } }
-    val isScrolled by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > scrollThresholdPx }
-    }
     var requestedHomePage by remember(model) { mutableStateOf<String?>(null) }
     LaunchedEffect(youTubeHome.selected?.params) { requestedHomePage = null }
     LaunchedEffect(listState, youTubeHome.selected?.params, youTubeHome.continuation, youTubeHome.personalizedContinuation) {
@@ -673,7 +669,6 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                     spotifyConnected = discovery.spotifyEnabled,
                     spotifyProfile = spotifyProfile,
                     onProfileClick = { navController.navigateSafely(Screen.SettingsCategory.createRoute("account")) },
-                    isScrolled = isScrolled,
                     titleFold = { headerFold },
                     transparentContainer = true,
                     refreshing = showHomeSkeleton,
@@ -711,9 +706,9 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
                 else paddingValues.calculateBottomPadding() + MiniPlayerHeight + 8.dp + 12.dp
             // Each dial is one full screen under the pinned chips: the grid takes the
             // room, the page ends at the bottom of the screen and the feed waits below it.
-            val chipsRowHeight = if (chipsInList) {
-                if (homeChipsPx > 0) with(density) { homeChipsPx.toDp() } else HOME_CHIPS_ROW_HEIGHT
-            } else 0.dp
+            // Fixed chip-row height for dial layout so onSizeChanged never relayouts the
+            // full-screen dial while the chips are scrolling away.
+            val chipsRowHeight = if (chipsInList) HOME_CHIPS_ROW_HEIGHT else 0.dp
             val dialVisibleTop = chipsRowHeight + HOME_DIAL_TOP_GAP
             val heroPageHeight = (dialPageHeight - dialVisibleTop).coerceAtLeast(pageFloor)
             val heroFooter = dialFooter
