@@ -20,6 +20,7 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.5.0-beta02")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.palette:palette-ktx:1.0.0")
+    implementation("androidx.window:window:1.5.0")
 
     testImplementation("junit:junit:4.13.2")
 }

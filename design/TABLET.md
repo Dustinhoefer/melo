@@ -1,6 +1,6 @@
 # Melo on big screens: the plan
 
-Status: Phase 0 is shipped in the code. Phase 1 is built (not yet checked on device). The rest is a plan.
+Status: Phases 0 and 1 are committed. Phase 2 is built and checked on the Pad (not yet committed). The rest is a plan.
 Test device: Xiaomi Pad 7. That's 777 dp wide in portrait and 1164 x 777 dp in landscape (sw777).
 
 ## 1. Where we are
@@ -198,11 +198,11 @@ Screenshots come from `.shots/pad.sh` at each step.
 
 | Phase | What | User-visible |
 |---|---|---|
-| **0** (done, uncommitted) | adaptive grids, capped covers, play row and Settings caps | tablet pages look right |
-| **1: Foundations** (built) | sharedUi `WindowLayout`, tokens, `readableWidth`, `AdaptiveGrid`, `MeloMotion`; migrate the config reads and `isLandscape`; `configChanges`; first sharedUi tests | smooth rotation, correct split-screen; otherwise nothing changes |
-| **2: Medium polish** | capped, centred bars and mini player; full player on tall Medium with a queue peek; hover, keyboard and right-click | Pad portrait feels designed |
+| **0** (done) | adaptive grids, capped covers, play row and Settings caps | tablet pages look right |
+| **1: Foundations** (done) | sharedUi `WindowLayout`, tokens, `readableWidth`, `AdaptiveGrid`, `MeloMotion`; migrate the config reads and `isLandscape`; `configChanges`; first sharedUi tests | smooth rotation, correct split-screen; otherwise nothing changes |
+| **2: Medium polish** (built) | square cover on tall portrait; lyrics at reading width; foldables (fold reading, tabletop player, Fold inner screen); keyboard and right-click | Pad portrait and foldables feel designed |
 | **3: Docked player** | `PlayerPresentation.Docked`, `PaneScaffold`, queue and lyrics in the pane, Nothing-playing, full-screen grow, Split/Classic setting, predictive back | the tablet landmark feature |
-| **4: Two-pane pages** | Settings list-detail, Library list-detail, hinge and tabletop | uses 1280 dp+ and foldables |
+| **4: Two-pane pages** | Settings list-detail, Library list-detail, book posture across the hinge | uses 1280 dp+ and foldables |
 | **5: Motion polish** | shared-element cover flight, `animateBounds` reflow, crossfade between classes | everything glides |
 
 Each phase builds and ships on its own, and phone layouts must stay identical after each one.
@@ -211,10 +211,19 @@ Each phase builds and ships on its own, and phone layouts must stay identical af
 - The window is measured once by `ProvideWindowLayout` in `MainActivity` and read with `currentWindowLayout`. Outside the provider it falls back to `Configuration`, so a screen shown elsewhere still lays out.
 - Every screen-size and orientation read in the app's Compose code now reads the window. The home-screen widgets keep reading `Configuration`, because they are not Compose.
 - The old orientation checks became `isWide` (the window is wider than tall), not `isShortAndWide`. That keeps Pad landscape exactly as it is today, while split-screen now gets the right answer. Moving Pad landscape onto its own layout is Phase 3's job.
-- `hinge` and `posture` are in the model but stay empty. The `androidx.window` dependency that fills them arrives with Phase 4.
+- `hinge` and `posture` were in the model but stayed empty until Phase 2.
 - `MeloMotion` tokens exist; the transitions that use them come in Phases 2 to 5.
 - Below Android 13 the in-app language now overrides only the locale, so a rotation without a rebuild doesn't leave a stale orientation or size behind.
 - Pulled forward from Phase 2: on a tablet on its side (`isBandedLandscape`), the full player is one band as tall as the cover, centred. The collapse, cast and more buttons move off the cover into the portrait top bar, and title, lyric strip, scrubber and controls stack together beside the cover. A phone on its side keeps its layout.
+
+**What Phase 2 did, and what it dropped:**
+- In portrait on a Medium or wider window the full player's cover stays square, capped in both directions, instead of being cropped to fill the height. Compact (phone) windows keep the full-bleed cover.
+- The lyrics sheet in portrait keeps its lines and controls at `ReadingMaxWidth` (640 dp), centred.
+- Foldables, pulled forward from Phase 4: `ProvideWindowLayout` reads the `FoldingFeature` from `androidx.window` into `hinge` and `posture`. Half open with the fold across the window (`isTabletop`), the full player puts the cover above the fold and the controls below it. The Fold's inner screen is Medium, so it gets the tablet portrait layouts.
+- Keyboard: Space plays or pauses, Left and Right seek 10 s, Ctrl+Left and Ctrl+Right skip tracks. Compose takes hardware keys before `onKeyDown`, so the shortcuts are read in `MainActivity.dispatchKeyEvent`, and left alone while a text field is taking typing or nothing is loaded. Ctrl+F, Ctrl+L and Ctrl+Q are not done.
+- Mouse: a right-click opens the same menu as a long-press (`Modifier.secondaryClick`, used by `longPressMenuClickable`). Hover relies on the existing ripple.
+- Dropped: the queue peek under the tall player (no room once the cover is square), and capping the tab bar and mini player at 440 dp.
+- Checked on the Pad in portrait, a simulated Fold inner screen (1812x2176 at 420 dpi) and a simulated phone (1080x2400 at 420 dpi, unchanged). Tabletop is checked on the Pad with a pretend fold: `adb shell am start -n in.melo/.MainActivity --ez in.melo.debug.FAKE_FOLD true` (false turns it off; a real fold always wins). That test found a crash: the cover carousel threw when the sheet was still low on screen and the cover got only a few pixels. The tabletop halves are now sized from the fold alone, and the carousel no longer throws when it is narrower than its smallest item.
 
 ## 9. Risks
 

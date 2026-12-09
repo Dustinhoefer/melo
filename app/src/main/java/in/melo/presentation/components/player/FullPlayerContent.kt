@@ -57,6 +57,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -326,6 +327,8 @@ fun FullPlayerContent(
     val isLandscape = window.isWide
     // A tablet on its side: room for the top bar over a cover and its controls side by side.
     val bandedLandscape = isLandscape && isBandedLandscape(window.width, window.height)
+    // A foldable half open like a laptop: the cover above the fold, the controls below it.
+    val tabletopHinge = window.hinge?.takeIf { window.isTabletop }
 
     val onAlbumSongSelected: (Song, Int) -> Unit = { newSong, index ->
         playerViewModel.showAndPlaySong(
@@ -723,7 +726,7 @@ fun FullPlayerContent(
         topBar = {
             // MD3: TopAppBar 在竖屏时滑入，横屏时向上滑出淡出
             AnimatedVisibility(
-                visible = !isLandscape || bandedLandscape,
+                visible = !isLandscape || bandedLandscape || tabletopHinge != null,
                 enter = fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
                         slideInVertically(
                             initialOffsetY = { -it / 2 },
@@ -850,7 +853,17 @@ fun FullPlayerContent(
                 .fillMaxSize()
                 .graphicsLayer { alpha = contentAlpha }
         ) {
-            if (isLandscape) {
+            if (tabletopHinge != null) {
+                FullPlayerTabletopContent(
+                    paddingValues = paddingValues,
+                    hinge = tabletopHinge,
+                    albumCoverSection = albumCoverSection,
+                    songMetadataSection = portraitSongMetadataSection,
+                    lyricStripSection = lyricStripSection,
+                    playerProgressSection = playerProgressSection,
+                    controlsSection = controlsSection,
+                )
+            } else if (isLandscape) {
                 FullPlayerLandscapeContent(
                     paddingValues = paddingValues,
                     banded = bandedLandscape,
@@ -1167,10 +1180,61 @@ internal fun FullPlayerPortraitContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceAround
         ) {
-            albumCoverSection(Modifier.heightIn(max = coverMax))
+            // On a phone the cover runs the width and the cap rarely bites. Wider than a phone,
+            // the cap would leave a wide card cropping the art: the cover stays square instead.
+            val squareCover = `in`.melo.sharedui.adaptive.currentWindowLayout.widthClass !=
+                `in`.melo.sharedui.adaptive.WidthClass.Compact
+            albumCoverSection(
+                if (squareCover) Modifier.heightIn(max = coverMax).then(Modifier.widthIn(max = coverMax))
+                else Modifier.heightIn(max = coverMax)
+            )
             Box(Modifier.onSizeChanged { deckHeightPx = it.height }) {
                 PlayerDeck(songMetadataSection, lyricStripSection, playerProgressSection, controlsSection)
             }
+        }
+    }
+}
+
+/**
+ * A foldable half open like a laptop: the cover sits square in the half above the fold, the
+ * credits and controls in the half below, and nothing is drawn across the fold itself.
+ */
+@Composable
+internal fun FullPlayerTabletopContent(
+    paddingValues: PaddingValues,
+    hinge: `in`.melo.sharedui.adaptive.HingeSpan,
+    albumCoverSection: @Composable (Modifier) -> Unit,
+    songMetadataSection: @Composable () -> Unit,
+    lyricStripSection: @Composable () -> Unit,
+    playerProgressSection: @Composable () -> Unit,
+    controlsSection: @Composable () -> Unit,
+) {
+    // The fold is given in window coordinates, and the open player fills the window from its
+    // top. The halves are sized for that resting place, not for where the sheet is while it
+    // slides, so the cover keeps its size the whole way up.
+    Column(Modifier.fillMaxSize()) {
+        val upper = hinge.start.coerceAtLeast(0.dp)
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .height(upper)
+                .padding(top = paddingValues.calculateTopPadding(), bottom = 8.dp)
+                .padding(horizontal = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val side = minOf(maxWidth, maxHeight)
+            albumCoverSection(Modifier.size(side))
+        }
+        Spacer(Modifier.height(hinge.end - hinge.start))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(bottom = paddingValues.calculateBottomPadding())
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            PlayerDeck(songMetadataSection, lyricStripSection, playerProgressSection, controlsSection)
         }
     }
 }

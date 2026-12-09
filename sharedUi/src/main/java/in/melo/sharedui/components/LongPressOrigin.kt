@@ -118,6 +118,8 @@ fun Modifier.longPressMenuClickable(
     }
     return this
         .onPlaced { capture.coordinates = it }
+        // A mouse's right button opens the same menu as a hold.
+        .secondaryClick(longClick)
         .then(
             if (interactionSource != null) {
                 Modifier.combinedClickable(

@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.components
 
+import `in`.melo.sharedui.adaptive.readableWidth
 import `in`.melo.ui.glass.MeloAlertDialog
 import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.ui.theme.MeloAlpha
@@ -1105,14 +1106,16 @@ fun LyricsSheet(
                 }
             } else {
                 Column(lyricsTapModifier) {
-                    lyricsPane(Modifier.align(Alignment.Start).weight(1f).fillMaxWidth())
+                    // A phone's width; wider, the lines stay at a reading measure, centred.
+                    lyricsPane(Modifier.weight(1f).readableWidth(`in`.melo.sharedui.adaptive.ReadingMaxWidth))
                     // Controls Section (Auto-hide in immersive mode)
                     AnimatedVisibility(
                         visible = !immersiveMode,
                         enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
                         exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
                     ) {
-                        controlsPane(Modifier.fillMaxWidth())
+                        // Under the lyrics, at the same measure, so their edges line up.
+                        controlsPane(Modifier.readableWidth(`in`.melo.sharedui.adaptive.ReadingMaxWidth))
                     }
                 }
             }

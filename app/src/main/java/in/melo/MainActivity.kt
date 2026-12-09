@@ -76,8 +76,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Lays out as if a foldable were half open, for testing the tabletop player on a device
+    // without a hinge: adb shell am start -n in.melo/.MainActivity --ez in.melo.debug.FAKE_FOLD true
+    private val fakeFold = MutableStateFlow(false)
+
+    private fun readFakeFold(intent: Intent?) {
+        if (intent?.hasExtra(EXTRA_FAKE_FOLD) == true) fakeFold.value = intent.getBooleanExtra(EXTRA_FAKE_FOLD, false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        readFakeFold(intent)
         pendingSharedLink.value = sharedSpotifyLink(intent)
         `in`.melo.widget.PlayerDeepLink.handle(intent)
         enableEdgeToEdge()
@@ -87,6 +96,7 @@ class MainActivity : ComponentActivity() {
             val sharedLink by pendingSharedLink.collectAsStateWithLifecycle()
             val settings by model.ui.settings.collectAsStateWithLifecycle()
             val downloads by model.ui.downloadCollections.collectAsStateWithLifecycle()
+            val fakeTabletop by fakeFold.collectAsStateWithLifecycle()
             val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
             // Asked once, at first launch, so local files are in the library right away.
             val media = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -154,7 +164,7 @@ class MainActivity : ComponentActivity() {
                         darkness = settings.glassTintDarkness,
                     ),
                 ) {
-                    `in`.melo.sharedui.adaptive.ProvideWindowLayout {
+                    `in`.melo.sharedui.adaptive.ProvideWindowLayout(fakeTabletop) {
                         MeloMain(model, sharedLink) { pendingSharedLink.value = null }
                         `in`.melo.update.UpdatePrompt()
                     }
@@ -163,9 +173,38 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Hardware keyboard shortcuts (see playbackShortcut). Compose takes every key it is handed,
+    // even ones it does nothing with, so they are caught before the screen sees them: but only
+    // while no text field is taking typing, so Space still types in search.
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val shortcut = `in`.melo.presentation.utils.playbackShortcut(
+            event.keyCode, event.isCtrlPressed, event.isAltPressed, event.isShiftPressed, event.isMetaPressed,
+        ) ?: return super.dispatchKeyEvent(event)
+        val typing = getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.isAcceptingText == true
+        val player = androidx.lifecycle.ViewModelProvider(this)[MeloModel::class.java].ui
+        if (typing || player.stablePlayerState.value.currentSong == null) return super.dispatchKeyEvent(event)
+        // Held arrows keep seeking; a held Space toggles once. The key's release is swallowed too.
+        val acts = event.action == android.view.KeyEvent.ACTION_DOWN &&
+            (event.repeatCount == 0 || shortcut != `in`.melo.presentation.utils.PlaybackShortcut.PlayPause)
+        if (acts) {
+            val position = player.currentPlaybackPosition.value
+            when (shortcut) {
+                `in`.melo.presentation.utils.PlaybackShortcut.PlayPause -> player.playPause()
+                `in`.melo.presentation.utils.PlaybackShortcut.SeekBack ->
+                    player.seekTo((position - `in`.melo.presentation.utils.SHORTCUT_SEEK_MS).coerceAtLeast(0))
+                `in`.melo.presentation.utils.PlaybackShortcut.SeekForward ->
+                    player.seekTo(position + `in`.melo.presentation.utils.SHORTCUT_SEEK_MS)
+                `in`.melo.presentation.utils.PlaybackShortcut.Previous -> player.previousSong()
+                `in`.melo.presentation.utils.PlaybackShortcut.Next -> player.nextSong()
+            }
+        }
+        return true
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        readFakeFold(intent)
         pendingSharedLink.value = sharedSpotifyLink(intent)
         `in`.melo.widget.PlayerDeepLink.handle(intent)
     }
@@ -174,5 +213,9 @@ class MainActivity : ComponentActivity() {
         Intent.ACTION_VIEW -> intent.dataString
         Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: intent.dataString
         else -> null
+    }
+
+    private companion object {
+        const val EXTRA_FAKE_FOLD = "in.melo.debug.FAKE_FOLD"
     }
 }

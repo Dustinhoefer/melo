@@ -57,6 +57,26 @@ class AdaptiveLayoutTest {
     }
 
     @Test
+    fun aHalfOpenFoldIsTabletopAcrossAndBookUpright() {
+        assertEquals(Posture.Flat, foldPosture(halfOpen = false, vertical = false))
+        assertEquals(Posture.Tabletop, foldPosture(halfOpen = true, vertical = false))
+        assertEquals(Posture.Book, foldPosture(halfOpen = true, vertical = true))
+    }
+
+    @Test
+    fun onlyAFoldAcrossTheWindowMakesATabletopLayout() {
+        // A Fold's inner screen on its side, half open with the fold across it.
+        val across = HingeSpan(420.dp, 420.dp, vertical = false)
+        assertTrue(windowLayoutOf(841.dp, 840.dp, across, Posture.Tabletop).isTabletop)
+        // Upright fold, or open flat: no top and bottom halves.
+        val upright = HingeSpan(420.dp, 420.dp, vertical = true)
+        assertFalse(windowLayoutOf(841.dp, 840.dp, upright, Posture.Book).isTabletop)
+        assertFalse(windowLayoutOf(841.dp, 840.dp, null, Posture.Flat).isTabletop)
+        // The Fold's inner screen is wider than any phone: medium, not compact.
+        assertEquals(WidthClass.Medium, windowLayoutOf(673.dp, 841.dp).widthClass)
+    }
+
+    @Test
     fun columnsKeepAPhoneAtItsCountAndAddCellsOnWideWindows() {
         // Library suggestions: three on a phone, more on a tablet, never past eight.
         assertEquals(3, columns(379.dp, 104.dp, 12.dp, atLeast = 3, atMost = 8))
