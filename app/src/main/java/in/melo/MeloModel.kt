@@ -249,7 +249,7 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
     val localPlaylistStore = LocalPlaylistStore(app)
     val listeningHistory = `in`.melo.data.ListeningHistoryStore(app)
     val localPlaylists = localPlaylistStore.playlists
-    fun refreshLocalTracks() { viewModelScope.launch { mutableLocalTracks.value = localLibrary.load() } }
+    fun refreshLocalTracks() { viewModelScope.launch { localLibrary.load()?.let { mutableLocalTracks.value = it } } }
 
     /**
      * How much each of [items] has been listened to on this device, for sorting the library by it.

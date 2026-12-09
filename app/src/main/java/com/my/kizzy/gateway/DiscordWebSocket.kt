@@ -108,7 +108,13 @@ open class DiscordWebSocket(
      */
     private val supervisor = SupervisorJob()
 
-    override val coroutineContext: CoroutineContext = supervisor + Dispatchers.Default
+    // A socket that drops fails whatever was writing to it at the time; that is a reconnect,
+    // never a reason to take the app down with it.
+    private val failures = kotlinx.coroutines.CoroutineExceptionHandler { _, error ->
+        logger.warning("Gateway: ${error.javaClass.simpleName}: ${error.message}")
+    }
+
+    override val coroutineContext: CoroutineContext = supervisor + Dispatchers.Default + failures
 
     /**
      * The connect/pump/backoff loop. Reconnection is this coroutine going round
@@ -492,8 +498,16 @@ open class DiscordWebSocket(
         } else {
             logger.info("Gateway sending payload: $payload")
         }
-        socket.send(Frame.Text(payload))
-        return true
+        // A socket that has just dropped throws its close cause at the next write.
+        return try {
+            socket.send(Frame.Text(payload))
+            true
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (e: Exception) {
+            logger.warning("Gateway: send failed: ${e.message}")
+            false
+        }
     }
 
     fun close() {

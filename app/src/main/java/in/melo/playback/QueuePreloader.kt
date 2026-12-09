@@ -212,7 +212,11 @@ internal class PlaybackRecovery(
         val (reason, claimant) = PlaybackSkips.reasonOf(failure)
         val skip = PlaybackSkips.Skip(player.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty(), reason, claimant)
         `in`.melo.data.diagnostics.DiagnosticLog.record("skip", "reason=${reason.name.lowercase()} status=${failure.status}")
-        `in`.melo.data.CrashReporting.nonFatal("track skipped: ${reason.name.lowercase()}", failure)
+        // A takedown, a claim or a region lock is the video's own state, not a fault in Melo:
+        // only a refusal with no reason Melo recognises is worth a report.
+        if (reason == PlaybackSkips.Reason.UNAVAILABLE) {
+            `in`.melo.data.CrashReporting.nonFatal("track skipped: ${reason.name.lowercase()}", failure)
+        }
         retry = scope.launch {
             delay(SKIP_SETTLE_MS)
             if (player.currentMediaItemIndex != index || player.playerError == null) return@launch

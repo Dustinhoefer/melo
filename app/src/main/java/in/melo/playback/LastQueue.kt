@@ -52,6 +52,11 @@ internal object LastQueue {
             .commit()
     }
 
+    /** Whether a queue was saved, without reading it. */
+    fun hasQueue(context: Context): Boolean =
+        context.getSharedPreferences(QUEUE_FILE, Context.MODE_PRIVATE).getString("tracks", null)
+            ?.let { it.length > 2 } == true
+
     fun load(context: Context): Snapshot? = runCatching {
         val queue = context.getSharedPreferences(QUEUE_FILE, Context.MODE_PRIVATE)
         val raw = queue.getString("tracks", null) ?: return null

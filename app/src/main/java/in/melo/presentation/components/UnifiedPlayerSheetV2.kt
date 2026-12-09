@@ -574,7 +574,9 @@ fun UnifiedPlayerSheetV2(
                 } else {
                     if (translationY < 0) -translationY else 0
                 }
-                val targetHeight = constraints.maxHeight + overshoot
+                // A fling can carry the sheet further down than it is tall for a frame; a
+                // negative height is a crash, an empty one is not.
+                val targetHeight = (constraints.maxHeight + overshoot).coerceAtLeast(0)
                 val placeable = measurable.measure(
                     constraints.copy(
                         minHeight = targetHeight,

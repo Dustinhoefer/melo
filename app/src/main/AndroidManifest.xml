@@ -67,7 +67,7 @@
             android:value="in.melo.playback.CastOptionsProvider" />
         <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" android:exported="true" />
         <!-- Samsung Modes & Routines (and similar) discover players via a static MEDIA_BUTTON receiver. -->
-        <receiver android:name="androidx.media3.session.MediaButtonReceiver" android:exported="true">
+        <receiver android:name=".playback.MeloMediaButtonReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>

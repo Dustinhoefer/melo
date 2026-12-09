@@ -127,7 +127,9 @@ object DownloadCenter {
                     publish()
                     if (download.state == Download.STATE_COMPLETED) scope.launch(Dispatchers.IO) { AudioIndex.get(application).flush() }
                 }
-                override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) { publish(); scheduleSweep() }
+                override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
+                    decodedTracks.remove(download.request.id); publish(); scheduleSweep()
+                }
             })
             scope.launch { NetworkMonitor.online.collect { online ->
                 if (online) created.resumeDownloads() else created.pauseDownloads()
@@ -176,14 +178,32 @@ object DownloadCenter {
         catch (failure: Exception) { file.failWrite(stream); throw failure }
     }
 
+    /**
+     * Each download's track, decoded once. Publishing runs every second while anything
+     * downloads, over every download there is, so decoding each one's JSON afresh every
+     * time was thousands of throwaway objects a second for a large library.
+     */
+    private val decodedTracks = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Music>>()
+
+    private fun trackOf(request: androidx.media3.exoplayer.offline.DownloadRequest): Music? {
+        val fingerprint = request.data.contentHashCode()
+        decodedTracks[request.id]?.let { (seen, track) -> if (seen == fingerprint) return track }
+        val track = decodePins(request.data.decodeToString()).firstOrNull() ?: return null
+        decodedTracks[request.id] = fingerprint to track
+        return track
+    }
+
     internal fun publish() {
         val current = manager ?: return
         val active = current.currentDownloads.associateBy { it.request.id }
         val found = linkedMapOf<String, DownloadedTrack>()
         val wanted = records.values.flatMap { it.tracks }.associateBy { it.id }
-        current.downloadIndex.getDownloads().use { cursor -> while (cursor.moveToNext()) {
+        // The index can change under the cursor while it is read (a removal, a finished
+        // download), and the cursor then fails on a row that is no longer there. The next
+        // publish, a second later, reads it whole; until then the last one stands.
+        try { current.downloadIndex.getDownloads().use { cursor -> while (cursor.moveToNext()) {
             val download = active[cursor.download.request.id] ?: cursor.download
-            val track = decodePins(download.request.data.decodeToString()).firstOrNull() ?: continue
+            val track = trackOf(download.request) ?: continue
             if (!migrateLegacy && track.id !in wanted) continue
             if (download.state == Download.STATE_REMOVING) continue
             val complete = download.state == Download.STATE_COMPLETED
@@ -193,7 +213,11 @@ object DownloadCenter {
             found[track.id] = DownloadedTrack(track, complete,
                 percent, download.bytesDownloaded, expected,
                 download.state == Download.STATE_FAILED, paused = !NetworkMonitor.online.value)
-        } }
+        } } } catch (unreadable: IllegalStateException) {
+            return
+        } catch (unreadable: android.database.SQLException) {
+            return
+        }
         wanted.forEach { (id, track) -> if (id !in found) found[id] = DownloadedTrack(
             track, false, 0f, failed = id in failed, queued = true, paused = !NetworkMonitor.online.value,
         ) }
@@ -349,10 +373,22 @@ class MeloDownloadService : Service() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.downloads_channel), NotificationManager.IMPORTANCE_LOW))
-        DownloadCenter.start(this)
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION, notification())
+        // First, before anything that reads the download index: the system allows only
+        // seconds between the start and this call.
+        try {
+            startForeground(NOTIFICATION, notification())
+        } catch (refused: IllegalStateException) {
+            // Android 12+ refuses a start from the background (ForegroundServiceStartNotAllowed
+            // is one of these), and Android 15 once the day's data-sync time is used up. The
+            // downloads wait for the next time Melo is opened, which starts this again.
+            DownloadCenter.manager(this).pauseDownloads()
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        lastStartId = startId
+        DownloadCenter.start(this)
         if (worker?.isActive != true) worker = scope.launch {
             val updates = launch { while (isActive) {
                 DownloadCenter.publish()
@@ -367,11 +403,16 @@ class MeloDownloadService : Service() {
                 updates.cancel()
                 withContext(NonCancellable + Dispatchers.IO) { AudioIndex.get(this@MeloDownloadService).flush() }
                 stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                // Not stopSelf(): a start that arrived meanwhile is owed its startForeground,
+                // and stopping under it is a crash. That start's own command picks the work up.
+                stopSelfResult(lastStartId)
             }
         }
-        return START_STICKY
+        // Not sticky: a restart by the system comes from the background, where a data-sync
+        // service may not start. Opening Melo resumes whatever is left.
+        return START_NOT_STICKY
     }
+    private var lastStartId = 0
     private fun notification(): Notification {
         val all = DownloadCenter.collections.value
         notificationItems.addAll(all.filterValues { !it.isComplete }.keys)

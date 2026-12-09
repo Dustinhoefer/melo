@@ -212,6 +212,29 @@ internal class StableSessionPlayer(
         return done()
     }
 
+    // The delegate advertises a video surface, so a controller may hand one over; without
+    // these SimpleBasePlayer answers it by throwing.
+    override fun handleSetVideoOutput(videoOutput: Any): ListenableFuture<*> {
+        when (videoOutput) {
+            is android.view.SurfaceView -> delegate.setVideoSurfaceView(videoOutput)
+            is android.view.TextureView -> delegate.setVideoTextureView(videoOutput)
+            is android.view.SurfaceHolder -> delegate.setVideoSurfaceHolder(videoOutput)
+            is android.view.Surface -> delegate.setVideoSurface(videoOutput)
+        }
+        return done()
+    }
+
+    override fun handleClearVideoOutput(videoOutput: Any?): ListenableFuture<*> {
+        when (videoOutput) {
+            null -> delegate.clearVideoSurface()
+            is android.view.SurfaceView -> delegate.clearVideoSurfaceView(videoOutput)
+            is android.view.TextureView -> delegate.clearVideoTextureView(videoOutput)
+            is android.view.SurfaceHolder -> delegate.clearVideoSurfaceHolder(videoOutput)
+            is android.view.Surface -> delegate.clearVideoSurface(videoOutput)
+        }
+        return done()
+    }
+
     override fun handleSetVolume(volume: Float): ListenableFuture<*> {
         delegate.volume = volume
         return done()

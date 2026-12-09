@@ -197,12 +197,20 @@ class LocalLibrary(context: Context) {
 
     fun hasPermission(): Boolean = ContextCompat.checkSelfPermission(app, PERMISSION) == PackageManager.PERMISSION_GRANTED
 
-    suspend fun load(): List<Music> = withContext(Dispatchers.IO) {
+    /**
+     * Every track on the device, or null while MediaStore can't read storage: just after boot, or
+     * while it restarts, it throws that the volume isn't found. The caller keeps what it had.
+     */
+    suspend fun load(): List<Music>? = withContext(Dispatchers.IO) {
         if (!hasPermission()) return@withContext emptyList()
-        query(AudioQuery(
-            VOLUME_EXTERNAL, "${MediaStore.Audio.Media.IS_MUSIC} != 0", emptyList(),
-            "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC",
-        ))
+        try {
+            query(AudioQuery(
+                VOLUME_EXTERNAL, "${MediaStore.Audio.Media.IS_MUSIC} != 0", emptyList(),
+                "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC",
+            ))
+        } catch (_: IllegalArgumentException) {
+            null
+        }
     }
 
     /**
