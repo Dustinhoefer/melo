@@ -68,6 +68,7 @@
     <string name="together_host_controls">El anfitrión controla la música en esta sala.</string>
     <string name="together_not_shareable">Esta canción no se puede compartir en una sala.</string>
     <string name="together_added_to_room">Añadida a la cola de la sala</string>
+    <string name="together_queue_full">La cola de la sala está llena</string>
     <string name="together_room_ended">El anfitrión cerró la sala.</string>
     <string name="together_removed">El anfitrión te quitó de la sala.</string>
     <string name="together_room_gone">Esa sala ya no está abierta.</string>

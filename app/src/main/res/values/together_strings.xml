@@ -68,6 +68,7 @@
     <string name="together_host_controls">The host controls the music in this room.</string>
     <string name="together_not_shareable">This song can’t be shared in a room.</string>
     <string name="together_added_to_room">Added to the room’s queue</string>
+    <string name="together_queue_full">The room’s queue is full</string>
     <string name="together_room_ended">The host ended the room.</string>
     <string name="together_removed">The host removed you from the room.</string>
     <string name="together_room_gone">That room is no longer open.</string>

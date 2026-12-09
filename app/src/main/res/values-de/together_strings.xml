@@ -68,6 +68,7 @@
     <string name="together_host_controls">In diesem Raum steuert der Host die Musik.</string>
     <string name="together_not_shareable">Dieser Song kann in einem Raum nicht geteilt werden.</string>
     <string name="together_added_to_room">Zur Warteschlange des Raums hinzugefügt</string>
+    <string name="together_queue_full">Die Warteschlange des Raums ist voll</string>
     <string name="together_room_ended">Der Host hat den Raum beendet.</string>
     <string name="together_removed">Der Host hat dich aus dem Raum entfernt.</string>
     <string name="together_room_gone">Dieser Raum ist nicht mehr offen.</string>

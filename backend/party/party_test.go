@@ -486,3 +486,51 @@ func TestQueueIndexPrefersTheCopyAtTheNeedle(t *testing.T) {
 		t.Fatalf("expected b at 3 despite a stale index, got %d", ps.QueueIndex)
 	}
 }
+
+func TestPicksGoBeforeFillerAndPushItOut(t *testing.T) {
+	ps := NewPlaybackState()
+	current := &Track{VideoId: "now"}
+	queue := []*Track{current, {VideoId: "pick1"}}
+	for i := 0; i < 24; i++ {
+		queue = append(queue, &Track{VideoId: fmt.Sprintf("auto_%d", i), FromAutoplay: true})
+	}
+	ps.SetTrack(nil, current, 0, true, nil, nil)
+	ps.SetQueue(nil, queue, 0)
+
+	// The queue is full (25 upcoming), but most of it is filler: a pick still fits,
+	// right after the pick already waiting, and the last filler song makes way.
+	ok, reason := ps.AddUpcoming(nil, []*Track{{VideoId: "pick2"}}, false)
+	if !ok {
+		t.Fatalf("a pick was refused: %s", reason)
+	}
+	if len(ps.Queue) != 26 || ps.Queue[1].VideoId != "pick1" || ps.Queue[2].VideoId != "pick2" || ps.Queue[3].VideoId != "auto_0" {
+		t.Fatalf("pick not placed before filler: len %d, [1..3] %s %s %s", len(ps.Queue), ps.Queue[1].VideoId, ps.Queue[2].VideoId, ps.Queue[3].VideoId)
+	}
+	if ps.Queue[25].VideoId != "auto_22" {
+		t.Fatalf("the last filler song should have made way, queue ends with %s", ps.Queue[25].VideoId)
+	}
+
+	// Play next still goes straight after the current song.
+	if ok, _ := ps.AddUpcoming(nil, []*Track{{VideoId: "urgent"}}, true); !ok || ps.Queue[1].VideoId != "urgent" {
+		t.Fatalf("play next not placed after the current song")
+	}
+
+	// More autoplay never pushes anything out of a full queue.
+	if ok, reason := ps.AddUpcoming(nil, []*Track{{VideoId: "auto_new", FromAutoplay: true}}, false); ok || reason != "queue_full" {
+		t.Fatalf("autoplay should not displace filler: ok=%v reason=%s", ok, reason)
+	}
+}
+
+func TestQueueFullOfPicksRefusesMore(t *testing.T) {
+	ps := NewPlaybackState()
+	current := &Track{VideoId: "now"}
+	queue := []*Track{current}
+	for i := 0; i < 25; i++ {
+		queue = append(queue, &Track{VideoId: fmt.Sprintf("pick_%d", i)})
+	}
+	ps.SetTrack(nil, current, 0, true, nil, nil)
+	ps.SetQueue(nil, queue, 0)
+	if ok, reason := ps.AddUpcoming(nil, []*Track{{VideoId: "one_more"}}, false); ok || reason != "queue_full" {
+		t.Fatalf("expected queue_full, got ok=%v reason=%s", ok, reason)
+	}
+}

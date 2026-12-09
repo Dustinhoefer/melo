@@ -68,6 +68,7 @@
     <string name="together_host_controls">L’hôte contrôle la musique dans ce salon.</string>
     <string name="together_not_shareable">Ce titre ne peut pas être partagé dans un salon.</string>
     <string name="together_added_to_room">Ajouté à la file du salon</string>
+    <string name="together_queue_full">La file du salon est pleine</string>
     <string name="together_room_ended">L’hôte a fermé le salon.</string>
     <string name="together_removed">L’hôte vous a retiré du salon.</string>
     <string name="together_room_gone">Ce salon n’est plus ouvert.</string>

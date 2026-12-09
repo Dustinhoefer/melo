@@ -325,21 +325,6 @@ func withoutQueuedAutoplay(queue []*Track, queueIndex int, tracks []*Track) []*T
 }
 
 func (p *PlaybackState) AddUpcoming(memberId *string, tracks []*Track, playNext bool) (bool, string) {
-	currentUpcoming := 0
-	if p.QueueIndex >= 0 {
-		currentUpcoming = len(p.Queue) - 1 - p.QueueIndex
-		if currentUpcoming < 0 {
-			currentUpcoming = 0
-		}
-	} else {
-		currentUpcoming = len(p.Queue)
-	}
-
-	slotsLeft := config.MaxUpcomingQueue - currentUpcoming
-	if slotsLeft <= 0 {
-		return false, "queue_full"
-	}
-
 	toAdd := withoutQueuedAutoplay(p.Queue, p.QueueIndex, tracks)
 	if len(toAdd) == 0 && len(tracks) > 0 {
 		// Every suggestion is already waiting in the queue: a second supplier,
@@ -347,23 +332,61 @@ func (p *PlaybackState) AddUpcoming(memberId *string, tracks []*Track, playNext 
 		// do is not a refusal, so the sender's echo wait still completes.
 		return true, ""
 	}
-	if len(toAdd) > slotsLeft {
-		toAdd = toAdd[:slotsLeft]
-	}
 	if len(toAdd) == 0 {
 		return false, "no_tracks"
 	}
 
-	if playNext && p.QueueIndex >= 0 && p.QueueIndex < len(p.Queue) {
-		insertAt := p.QueueIndex + 1
-		newQ := make([]*Track, 0, len(p.Queue)+len(toAdd))
-		newQ = append(newQ, p.Queue[:insertAt]...)
-		newQ = append(newQ, toAdd...)
-		newQ = append(newQ, p.Queue[insertAt:]...)
-		p.Queue = newQ
-	} else {
-		p.Queue = append(p.Queue, toAdd...)
+	// Songs somebody picked play before filler (the host's album or playlist
+	// running on, autoplay): a pick goes after the current song and the picks
+	// already waiting, as "Add to queue" does on a phone.
+	start := p.QueueIndex + 1
+	if start < 0 {
+		start = 0
 	}
+	if start > len(p.Queue) {
+		start = len(p.Queue)
+	}
+	filler := true
+	for _, t := range toAdd {
+		filler = filler && t.FromAutoplay
+	}
+	insertAt := start
+	if filler {
+		// More autoplay simply runs on at the end.
+		insertAt = len(p.Queue)
+	} else if !playNext {
+		for insertAt < len(p.Queue) && !p.Queue[insertAt].FromAutoplay {
+			insertAt++
+		}
+	}
+
+	// A full queue makes room for picks by dropping filler from its end; only
+	// a queue full of picks turns a song away.
+	upcoming := len(p.Queue) - start
+	for !filler && upcoming+len(toAdd) > config.MaxUpcomingQueue {
+		last := len(p.Queue) - 1
+		if last < insertAt || last < start || !p.Queue[last].FromAutoplay {
+			break
+		}
+		p.Queue = p.Queue[:last]
+		upcoming--
+	}
+	slotsLeft := config.MaxUpcomingQueue - upcoming
+	if slotsLeft <= 0 {
+		return false, "queue_full"
+	}
+	if len(toAdd) > slotsLeft {
+		toAdd = toAdd[:slotsLeft]
+	}
+	if insertAt > len(p.Queue) {
+		insertAt = len(p.Queue)
+	}
+
+	newQ := make([]*Track, 0, len(p.Queue)+len(toAdd))
+	newQ = append(newQ, p.Queue[:insertAt]...)
+	newQ = append(newQ, toAdd...)
+	newQ = append(newQ, p.Queue[insertAt:]...)
+	p.Queue = newQ
 
 	p.touchQueue(memberId)
 	return true, ""

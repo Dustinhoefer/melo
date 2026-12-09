@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi
 import `in`.melo.data.Music
 import `in`.melo.data.MusicKind
 import `in`.melo.data.youtube.YTM_TRACK_PREFIX
+import `in`.melo.playback.isQueued
 import `in`.melo.playback.StableSessionPlayer
 import `in`.melo.playback.musicOf
 import `in`.melo.playback.playableItem
@@ -400,7 +401,8 @@ internal class TogetherSync(
 
         fun shareableId(id: String): Boolean = id.startsWith("spotify:track:") || id.startsWith(YTM_TRACK_PREFIX)
 
-        fun roomTrack(item: MediaItem): RoomTrack = roomTrack(musicOf(item))
+        /** A song of this player for the room; one nobody queued (the album running on, autoplay) is filler. */
+        fun roomTrack(item: MediaItem): RoomTrack = roomTrack(musicOf(item)).copy(fromAutoplay = !item.isQueued())
 
         fun roomTrack(music: Music): RoomTrack = RoomTrack(
             videoId = music.id, title = music.title, artist = music.subtitle, album = music.album,

@@ -291,6 +291,12 @@ object Together {
      * Sends a listener's "add to queue" (or pick) to the room. True when this device follows a
      * room, so the caller leaves its own queue alone; the host's player takes the songs from there.
      */
+    /** Songs this listener sent to the room's queue that the room has not shown yet. */
+    @Volatile private var awaitingAdd: Set<String> = emptySet()
+
+    /** Tells the person using this phone something about the room, through the app's message line. */
+    fun notice(message: Int) { mutableNotices.tryEmit(message) }
+
     fun queueFromListener(tracks: List<`in`.melo.data.Music>, playNext: Boolean): Boolean {
         val room = mutableState.value
         if (!room.following) return false
@@ -299,8 +305,10 @@ object Together {
             !room.guestsCanQueue -> mutableNotices.tryEmit(`in`.melo.R.string.together_host_controls)
             shared.isEmpty() -> mutableNotices.tryEmit(`in`.melo.R.string.together_not_shareable)
             else -> {
-                queueAdd(shared.take(TogetherSync.MAX_QUEUE - 1), playNext)
-                mutableNotices.tryEmit(`in`.melo.R.string.together_added_to_room)
+                val picks = shared.take(TogetherSync.MAX_QUEUE - 1)
+                // Said once the room's queue shows them, so a refusal is never preceded by "added".
+                awaitingAdd = picks.mapTo(HashSet(), RoomTrack::videoId)
+                queueAdd(picks, playNext)
             }
         }
         return true
@@ -481,6 +489,10 @@ object Together {
                 val queue = frame["queue"]?.let { runCatching { json.decodeFromJsonElement(RoomQueue.serializer(), it) }.getOrNull() } ?: return
                 if (queue.seq < mutableState.value.queue.seq) return
                 mutableState.update { it.copy(queue = queue) }
+                if (awaitingAdd.isNotEmpty() && queue.items.any { it.videoId in awaitingAdd }) {
+                    awaitingAdd = emptySet()
+                    notice(`in`.melo.R.string.together_added_to_room)
+                }
             }
             "members" -> {
                 val members = frame["members"]?.let {
@@ -498,6 +510,11 @@ object Together {
                 val reason = frame["error"]?.jsonPrimitive?.content
                 Log.w(TAG, "room refused a frame: $reason")
                 mutableState.update { it.copy(error = frame["message"]?.jsonPrimitive?.content) }
+                if (reason == "queue_full" || reason == "host_only") awaitingAdd = emptySet()
+                when (reason) {
+                    "queue_full" -> notice(`in`.melo.R.string.together_queue_full)
+                    "host_only" -> notice(`in`.melo.R.string.together_host_controls)
+                }
                 if (reason == "bad_token" || reason == "no_such_party") scope.launch { endedBy(EndReason.GONE) }
             }
             "bye" -> {

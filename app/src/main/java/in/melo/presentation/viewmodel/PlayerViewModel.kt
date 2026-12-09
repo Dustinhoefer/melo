@@ -493,15 +493,19 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     }
     fun addItemToQueue(item: Music) = withTracks(item) { tracks ->
         model.player.addToQueue(tracks)
-        sendToast(context.getString(R.string.queue_added))
+        if (!inRoomAsListener()) sendToast(context.getString(R.string.queue_added))
     }
     fun addItemNext(item: Music) = withTracks(item) { tracks ->
         model.player.playNext(tracks)
-        sendToast(context.getString(R.string.queue_next))
+        if (!inRoomAsListener()) sendToast(context.getString(R.string.queue_next))
     }
+
+    /** In a room someone else hosts, the room answers instead: added to its queue, or why not. */
+    private fun inRoomAsListener() = `in`.melo.together.Together.state.value.following
 
     /** Generating a radio takes a moment: say so, then open it once it starts playing. */
     fun startRadio(item: Music, open: (Music) -> Unit) {
+        if (inRoomAsListener()) { `in`.melo.together.Together.notice(R.string.together_host_controls); return }
         sendToast(context.getString(R.string.radio_preparing))
         model.loadRadio(item, open)
     }
@@ -533,11 +537,11 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     // Queue -------------------------------------------------------------------------------------
     fun addSongToQueue(song: Song) {
         model.player.addToQueue(listOf(song.toMusic()))
-        sendToast(context.getString(R.string.queue_added))
+        if (!inRoomAsListener()) sendToast(context.getString(R.string.queue_added))
     }
     fun addSongNextToQueue(song: Song) {
         model.player.playNext(listOf(song.toMusic()))
-        sendToast(context.getString(R.string.queue_next))
+        if (!inRoomAsListener()) sendToast(context.getString(R.string.queue_next))
     }
 
     fun removeSongFromQueue(songId: String) {

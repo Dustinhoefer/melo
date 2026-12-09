@@ -68,6 +68,7 @@
     <string name="together_host_controls">In questa stanza la musica la controlla l’host.</string>
     <string name="together_not_shareable">Questo brano non si può condividere in una stanza.</string>
     <string name="together_added_to_room">Aggiunto alla coda della stanza</string>
+    <string name="together_queue_full">La coda della stanza è piena</string>
     <string name="together_room_ended">L’host ha chiuso la stanza.</string>
     <string name="together_removed">L’host ti ha rimosso dalla stanza.</string>
     <string name="together_room_gone">Quella stanza non è più aperta.</string>
