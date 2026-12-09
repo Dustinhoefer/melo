@@ -89,6 +89,7 @@ import `in`.melo.together.TogetherInvite
 import `in`.melo.together.TogetherNfc
 import `in`.melo.ui.glass.MeloSwitch
 import `in`.melo.ui.theme.MeloLayout
+import `in`.melo.ui.theme.MeloTextSize
 import `in`.melo.ui.theme.controlFill
 import `in`.melo.ui.theme.label
 import `in`.melo.ui.theme.secondaryLabel
@@ -643,7 +644,7 @@ private fun ToggleRow(title: String, note: String, checked: Boolean, onChange: (
 private fun CodeBadge(code: String, modifier: Modifier = Modifier) {
     Text(
         code.chunked(3).joinToString(" "),
-        fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 26.sp, letterSpacing = 3.sp,
+        fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = MeloTextSize.Code, letterSpacing = 3.sp,
         color = MaterialTheme.colorScheme.label,
         modifier = modifier.clip(MeloLayout.CardShape).background(MaterialTheme.colorScheme.controlFill)
             .padding(horizontal = MeloLayout.Space4, vertical = MeloLayout.Space2),
