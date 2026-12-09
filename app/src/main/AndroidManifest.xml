@@ -72,7 +72,10 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+        <!-- Turning, resizing or folding the window keeps the activity: the layout reflows from the
+             window's new size instead of the app rebuilding and losing its place. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density">
             <!-- Legacy music-player selector used by some launchers, widgets and automation apps. -->
             <intent-filter>
                 <action android:name="android.intent.action.MUSIC_PLAYER" />

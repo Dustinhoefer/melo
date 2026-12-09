@@ -108,6 +108,10 @@ internal fun rememberSheetVisualState(
     // Collapsed + idle reads the jump anchor directly so foldExtraYPx cannot over-correct for one
     // frame while LaunchedEffect still has to sync the Animatable to sheetCollapsedTargetY.
     val collapsedExtraYState = rememberUpdatedState(collapsedExtraYPx)
+    // The fold's offsets change with the window's shape (a turn moves the tabs beside the mini
+    // player), so the cached padding lambdas below read the latest ones rather than the first.
+    val collapsedExtraStartState = rememberUpdatedState(collapsedExtraStartPx)
+    val collapsedExtraEndState = rememberUpdatedState(collapsedExtraEndPx)
     val collapsedBaseYProvider: () -> Float = remember(
         sheetTranslationYProvider,
         playerContentExpansionFraction,
@@ -273,7 +277,7 @@ internal fun rememberSheetVisualState(
             if (showPlayerContentArea) {
                 val effectiveFraction = playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)
                 val safeFraction = effectiveFraction.coerceIn(0f, 1f)
-                (collapsedStateHorizontalPaddingPx + collapsedExtraStartPx()) * (1f - dialPanelWide(safeFraction))
+                (collapsedStateHorizontalPaddingPx + collapsedExtraStartState.value()) * (1f - dialPanelWide(safeFraction))
             } else {
                 collapsedStateHorizontalPaddingPx
             }
@@ -290,7 +294,7 @@ internal fun rememberSheetVisualState(
             if (showPlayerContentArea) {
                 val effectiveFraction = playerContentExpansionFraction.value * (1f - predictiveBackCollapseProgress)
                 val safeFraction = effectiveFraction.coerceIn(0f, 1f)
-                (collapsedStateHorizontalPaddingPx + collapsedExtraEndPx()) * (1f - dialPanelWide(safeFraction))
+                (collapsedStateHorizontalPaddingPx + collapsedExtraEndState.value()) * (1f - dialPanelWide(safeFraction))
             } else {
                 collapsedStateHorizontalPaddingPx
             }

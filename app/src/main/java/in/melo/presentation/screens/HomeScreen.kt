@@ -81,7 +81,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -499,10 +498,9 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
     val homeSpeedDialVisible = settings.homeSpeedDialEnabled &&
         (displayedSpeedDialEntries.isNotEmpty() || youTubeHome.chips.isNotEmpty() || showSpeedDialSkeleton)
     val hasHomeChips = youTubeHome.chips.isNotEmpty()
-    // Landscape has little height: the mood chips ride in the top bar, beside the logo, instead
-    // of taking a row over Speed Dial, and the dials get the rest of the screen.
-    val wideHome = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // A window wider than tall has little height: the mood chips ride in the top bar, beside
+    // the logo, instead of taking a row over Speed Dial, and the dials get the rest of the screen.
+    val wideHome = `in`.melo.sharedui.adaptive.currentWindowLayout.isWide
     val chipsInHeader = hasHomeChips && wideHome
     val chipsInList = hasHomeChips && !wideHome
     val homeChipsIndexOffset = if (chipsInList) 1 else 0
@@ -515,6 +513,13 @@ fun HomeScreen(model: MeloModel, navController: NavHostController, paddingValues
     }
     val listState = rememberLazyListState()
     val homeScope = rememberCoroutineScope()
+    // Turning the window moves the mood chips between the top bar and the list. The list keeps
+    // its place by item, so chips added above it would sit scrolled out of view: a list that was
+    // at its top before the turn goes back to its top, chips and all.
+    val atTopBeforeChipsMoved = remember(chipsInList) {
+        listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+    }
+    LaunchedEffect(chipsInList) { if (atTopBeforeChipsMoved) listState.scrollToItem(0) }
     val selectHomeCategory: (YouTubeHomeChip) -> Unit = { chip ->
         model.selectYouTubeHomeCategory(chip)
         homeScope.launch { listState.animateScrollToItem(0) }
@@ -1254,19 +1259,12 @@ private fun PinsCollage(
             pattern = pattern,
             onSongClick = { song -> pins.firstOrNull { it.id == song.id }?.let(open) },
         )
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = MeloLayout.PageGutter)) {
-            // Two to a row on a phone; a wide screen fits more rather than stretching them.
-            val perRow = MeloLayout.columns(maxWidth, PillMinWidth, 8.dp, atLeast = 2)
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                pins.chunked(perRow).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { item ->
-                            PinnedPill(item, ui, Modifier.weight(1f), { open(item) }, { showOptions(item) })
-                        }
-                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
+        // Two to a row on a phone; a wide screen fits more rather than stretching them.
+        `in`.melo.sharedui.adaptive.AdaptiveGrid(
+            pins, minCell = PillMinWidth, gap = 8.dp, rowGap = 12.dp, atLeast = 2,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MeloLayout.PageGutter),
+        ) { item, cellModifier ->
+            PinnedPill(item, ui, cellModifier, { open(item) }, { showOptions(item) })
         }
         if (pins.size > 1) Box(Modifier.fillMaxWidth().padding(horizontal = MeloLayout.PageGutter), contentAlignment = Alignment.CenterEnd) {
             MeloFilledIconButton(

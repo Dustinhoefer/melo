@@ -1,6 +1,6 @@
 # Melo on big screens: the plan
 
-Status: draft, nothing here is built yet except Phase 0.
+Status: Phase 0 is shipped in the code. Phase 1 is built (not yet checked on device). The rest is a plan.
 Test device: Xiaomi Pad 7. That's 777 dp wide in portrait and 1164 x 777 dp in landscape (sw777).
 
 ## 1. Where we are
@@ -199,13 +199,22 @@ Screenshots come from `.shots/pad.sh` at each step.
 | Phase | What | User-visible |
 |---|---|---|
 | **0** (done, uncommitted) | adaptive grids, capped covers, play row and Settings caps | tablet pages look right |
-| **1: Foundations** | sharedUi `WindowLayout`, tokens, `readableWidth`, `AdaptiveGrid`, `MeloMotion`; migrate the 26 config reads and `isLandscape`; `configChanges`; first sharedUi tests | smooth rotation, correct split-screen; otherwise nothing changes |
+| **1: Foundations** (built) | sharedUi `WindowLayout`, tokens, `readableWidth`, `AdaptiveGrid`, `MeloMotion`; migrate the config reads and `isLandscape`; `configChanges`; first sharedUi tests | smooth rotation, correct split-screen; otherwise nothing changes |
 | **2: Medium polish** | capped, centred bars and mini player; full player on tall Medium with a queue peek; hover, keyboard and right-click | Pad portrait feels designed |
 | **3: Docked player** | `PlayerPresentation.Docked`, `PaneScaffold`, queue and lyrics in the pane, Nothing-playing, full-screen grow, Split/Classic setting, predictive back | the tablet landmark feature |
 | **4: Two-pane pages** | Settings list-detail, Library list-detail, hinge and tabletop | uses 1280 dp+ and foldables |
 | **5: Motion polish** | shared-element cover flight, `animateBounds` reflow, crossfade between classes | everything glides |
 
 Each phase builds and ships on its own, and phone layouts must stay identical after each one.
+
+**What Phase 1 did, and what it left for later:**
+- The window is measured once by `ProvideWindowLayout` in `MainActivity` and read with `currentWindowLayout`. Outside the provider it falls back to `Configuration`, so a screen shown elsewhere still lays out.
+- Every screen-size and orientation read in the app's Compose code now reads the window. The home-screen widgets keep reading `Configuration`, because they are not Compose.
+- The old orientation checks became `isWide` (the window is wider than tall), not `isShortAndWide`. That keeps Pad landscape exactly as it is today, while split-screen now gets the right answer. Moving Pad landscape onto its own layout is Phase 3's job.
+- `hinge` and `posture` are in the model but stay empty. The `androidx.window` dependency that fills them arrives with Phase 4.
+- `MeloMotion` tokens exist; the transitions that use them come in Phases 2 to 5.
+- Below Android 13 the in-app language now overrides only the locale, so a rotation without a rebuild doesn't leave a stale orientation or size behind.
+- Pulled forward from Phase 2: on a tablet on its side (`isBandedLandscape`), the full player is one band as tall as the cover, centred. The collapse, cast and more buttons move off the cover into the portrait top bar, and title, lyric strip, scrubber and controls stack together beside the cover. A phone on its side keeps its layout.
 
 ## 9. Risks
 

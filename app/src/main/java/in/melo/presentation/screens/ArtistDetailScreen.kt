@@ -60,7 +60,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -170,7 +169,7 @@ fun ArtistDetailScreen(
     var optionsFor by remember { mutableStateOf<Music?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
-    val configuration = LocalConfiguration.current
+    val window = `in`.melo.sharedui.adaptive.currentWindowLayout
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val isDarkTheme = LocalMeloDarkTheme.current
@@ -188,12 +187,12 @@ fun ArtistDetailScreen(
     val minTopBarHeight = 64.dp + statusBarHeight
     // As tall as the screen is wide on a phone; a turned or wide screen keeps the name and
     // the buttons in view under it.
-    val artHeight = minOf(configuration.screenWidthDp.dp, (configuration.screenHeightDp * ART_MAX_SCREEN_SHARE).dp)
+    val artHeight = minOf(window.width, window.height * `in`.melo.ui.theme.MeloLayout.ArtMaxScreenShare)
         .coerceAtLeast(240.dp)
     val artHeightPx = with(density) { artHeight.toPx() }
     val stopPx = (artHeightPx - with(density) { minTopBarHeight.toPx() }).coerceAtLeast(1f)
-    val headerImageRequestSize = remember(configuration.screenWidthDp, density.density, artHeightPx) {
-        Size(with(density) { configuration.screenWidthDp.dp.roundToPx() }, artHeightPx.roundToInt())
+    val headerImageRequestSize = remember(window.width, density.density, artHeightPx) {
+        Size(with(density) { window.width.roundToPx() }, artHeightPx.roundToInt())
     }
     val scrolledPx by remember(stopPx) {
         derivedStateOf {
@@ -369,7 +368,7 @@ fun ArtistDetailScreen(
                     }
                     val pages = shownSongs.chunked(4)
                     val pagerState = rememberLazyListState()
-                    val pageWidth = `in`.melo.ui.theme.MeloLayout.shelfPageWidth(configuration.screenWidthDp.dp - 32.dp, gap = 8.dp, peek = 16.dp)
+                    val pageWidth = `in`.melo.ui.theme.MeloLayout.shelfPageWidth(window.width - 32.dp, gap = 8.dp, peek = 16.dp)
                     ShelfRow(
                         state = pagerState,
                         modifier = Modifier.pageEntrance(2, entrance),
@@ -747,8 +746,6 @@ internal fun ArtistArtLayer(
  */
 internal data class CoverFrame(val top: Dp, val size: Dp, val narrow: Boolean = false)
 
-/** The most of the screen's height the header picture or cover takes, so what's under it stays in view. */
-internal const val ART_MAX_SCREEN_SHARE = 0.6f
 
 /** How strongly a narrow cover's blurred picture shows at its sides. */
 private const val NARROW_COVER_BACKDROP_ALPHA = 0.55f

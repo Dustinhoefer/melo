@@ -169,31 +169,17 @@ internal fun ShelfItems(
                 }
             }
         }
-        ShelfStyle.GRID -> BoxWithConstraints(Modifier.padding(horizontal = MeloLayout.PageGutter)) {
-            // Two across on a phone; a wide screen fits more rather than blowing the covers up.
-            val perRow = MeloLayout.columns(maxWidth, PillMinWidth, 16.dp, atLeast = 2)
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items.chunked(perRow).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        row.forEach { item ->
-                            ShelfCoverCard(item, ui, Modifier.weight(1f), { onClick(item) }, { onLongClick(item) }, ShelfCarouselArtSize)
-                        }
-                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
+        // Two across on a phone; a wide screen fits more rather than blowing the covers up.
+        ShelfStyle.GRID -> `in`.melo.sharedui.adaptive.AdaptiveGrid(
+            items, minCell = PillMinWidth, gap = 16.dp, rowGap = 16.dp, atLeast = 2,
+            modifier = Modifier.padding(horizontal = MeloLayout.PageGutter),
+        ) { item, cellModifier ->
+            ShelfCoverCard(item, ui, cellModifier, { onClick(item) }, { onLongClick(item) }, ShelfCarouselArtSize)
         }
         ShelfStyle.LIST -> CompactTrackShelf(items, onClick, onLongClick)
-        else -> BoxWithConstraints(Modifier.padding(horizontal = MeloLayout.PageGutter)) {
-            val perRow = MeloLayout.columns(maxWidth, PillMinWidth, 8.dp, atLeast = 2)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.chunked(perRow).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { item -> pill(item, Modifier.weight(1f)) }
-                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
-        }
+        else -> `in`.melo.sharedui.adaptive.AdaptiveGrid(
+            items, minCell = PillMinWidth, gap = 8.dp, rowGap = 8.dp, atLeast = 2,
+            modifier = Modifier.padding(horizontal = MeloLayout.PageGutter),
+        ) { item, cellModifier -> pill(item, cellModifier) }
     }
 }

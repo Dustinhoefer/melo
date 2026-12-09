@@ -1086,8 +1086,7 @@ fun LyricsSheet(
             }
             // Landscape has the height for a few lines only, so the lyrics take the start side and
             // the controls stand in a panel at the end, which immersive mode folds away.
-            val wideLyrics = LocalConfiguration.current.orientation ==
-                android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val wideLyrics = `in`.melo.sharedui.adaptive.currentWindowLayout.isWide
             if (wideLyrics) {
                 Row(lyricsTapModifier) {
                     lyricsPane(Modifier.weight(1f).fillMaxHeight())

@@ -142,7 +142,7 @@ fun AddToLocalPlaylistSheet(
     var creating by remember { mutableStateOf(false) }
     `in`.melo.presentation.components.MeloBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         // A long list stops short of the status bar, so the title never sits under the clock.
-        val maxHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.88f).dp
+        val maxHeight = `in`.melo.sharedui.adaptive.currentWindowLayout.height * 0.88f
         Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = 16.dp).navigationBarsPadding()) {
             Text(
                 stringResource(R.string.playlist_add_to),

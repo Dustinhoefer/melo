@@ -58,7 +58,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -182,12 +181,12 @@ fun UnifiedPlayerSheetV2(
     val playerThemePreference = playerConfig.playerThemePreference
 
     val density = LocalDensity.current
-    val configuration = LocalConfiguration.current
+    val window = `in`.melo.sharedui.adaptive.currentWindowLayout
     val scope = rememberCoroutineScope()
 
     val offsetAnimatable = remember { Animatable(0f) }
-    val screenWidthPx = remember(configuration, density) {
-        with(density) { configuration.screenWidthDp.dp.toPx() }
+    val screenWidthPx = remember(window.width, density) {
+        with(density) { window.width.toPx() }
     }
     val dismissThresholdPx = remember(screenWidthPx) { screenWidthPx * 0.4f }
     val swipeDismissProgress by remember(dismissThresholdPx) {
@@ -197,8 +196,8 @@ fun UnifiedPlayerSheetV2(
         }
     }
 
-    val screenHeightPx = remember(configuration, density) {
-        with(density) { configuration.screenHeightDp.dp.toPx() }
+    val screenHeightPx = remember(window.height, density) {
+        with(density) { window.height.toPx() }
     }
     val miniPlayerContentHeightPx = remember { with(density) { MiniPlayerHeight.toPx() } }
 

@@ -154,8 +154,10 @@ class MainActivity : ComponentActivity() {
                         darkness = settings.glassTintDarkness,
                     ),
                 ) {
-                    MeloMain(model, sharedLink) { pendingSharedLink.value = null }
-                    `in`.melo.update.UpdatePrompt()
+                    `in`.melo.sharedui.adaptive.ProvideWindowLayout {
+                        MeloMain(model, sharedLink) { pendingSharedLink.value = null }
+                        `in`.melo.update.UpdatePrompt()
+                    }
                 }
             }
         }

@@ -1296,11 +1296,9 @@ private fun QueueHeaderSection(
     }
 }
 
-/** Landscape, where the queue's header and toolbar draw smaller to leave the rows room. */
+/** A window wider than tall, where the queue's header and toolbar draw smaller to leave the rows room. */
 @Composable
-private fun isLandscapeQueue(): Boolean =
-    androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+private fun isLandscapeQueue(): Boolean = `in`.melo.sharedui.adaptive.currentWindowLayout.isWide
 
 @Composable
 private fun QueueSourceBadge(

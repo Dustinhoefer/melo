@@ -319,8 +319,7 @@ internal fun HomeSpeedDial(
 
     // Landscape lays a page's tiles out in more columns and fewer rows (12 as 6 by 2, 9 in one
     // row), so they keep a usable size in the little height there is. The order stays the same.
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val wide = `in`.melo.sharedui.adaptive.currentWindowLayout.isWide
     // Wide with no title text, the heading's buttons sit in the margin beside the grid.
     val headingBesideGrid = wide && pageHeight != null && !sharedPagerHeader && (title == null || !showTitleText) &&
         showHeading && (onReorderPins != null || onCustomize != null)

@@ -16,6 +16,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.sharedui.adaptive.readableWidth
 import `in`.melo.ui.glass.surfaceEdgeColor
 import `in`.melo.ui.glass.solidControlGround
 import `in`.melo.ui.glass.frostControlVeil
@@ -560,11 +561,8 @@ internal fun DetailPlayRow(
             ) { trailing() }
         },
         modifier = modifier
-            .fillMaxWidth()
             // Across a phone; centred and held to a comfortable reach on a tablet or a turned screen.
-            .wrapContentWidth()
-            .widthIn(max = PLAY_ROW_MAX_WIDTH)
-            .fillMaxWidth()
+            .readableWidth(`in`.melo.ui.theme.MeloLayout.PlayRowMaxWidth)
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .height(PLAY_ROW_HEIGHT),
     ) { measurables, constraints ->
@@ -725,9 +723,6 @@ internal fun Modifier.foldedBar(backdrop: LayerBackdrop?, color: Color, alpha: F
 
 private val FOLDED_BLUR = 24.dp
 private const val FOLDED_SCALE = 0.33f
-
-/** The widest the play row gets, gutters included. */
-private val PLAY_ROW_MAX_WIDTH = 600.dp
 
 private val PLAY_ROW_HEIGHT = 50.dp
 private val PLAY_ROW_GAP = 12.dp

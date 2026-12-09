@@ -205,9 +205,8 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
 
     val playerConfig by playerViewModel.playerConfigSlice.collectAsStateWithLifecycle()
     val navBarStyle = playerConfig.navBarStyle
-    // Landscape leaves little height, so the bar there shows its icons alone.
-    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // A window wider than tall leaves little height, so the bar there shows its icons alone.
+    val isLandscape = `in`.melo.sharedui.adaptive.currentWindowLayout.isWide
     val navBarCompactSetting by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val navBarCompactMode = navBarCompactSetting || isLandscape
     val floatingNavBarCornerRadius = FloatingNavBarCornerRadius

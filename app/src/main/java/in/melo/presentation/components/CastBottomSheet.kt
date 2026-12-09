@@ -104,7 +104,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -569,10 +568,10 @@ private fun CastSheetContent(
     onOpenAudioPipeline: (() -> Unit)? = null,
 ) {
     val allConnectivityOff = !state.wifiEnabled && !state.isBluetoothEnabled
-    val configuration = LocalConfiguration.current
+    val window = `in`.melo.sharedui.adaptive.currentWindowLayout
     val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
     val maxPagerHeight = (
-        configuration.screenHeightDp.dp -
+        window.height -
             safeInsets.calculateTopPadding() -
             safeInsets.calculateBottomPadding() -
             212.dp

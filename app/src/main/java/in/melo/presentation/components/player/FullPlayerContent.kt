@@ -21,7 +21,6 @@ import `in`.melo.presentation.icons.MeloIcons
 import `in`.melo.presentation.icons.meloPainter
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -93,7 +92,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import `in`.melo.ui.glass.backdrop.backdrops.layerBackdrop
 import `in`.melo.ui.glass.backdrop.backdrops.rememberLayerBackdrop
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -324,8 +322,10 @@ fun FullPlayerContent(
     val placeholderColor = playerOnBaseColor.copy(alpha = 0.1f)
     val placeholderOnColor = playerOnBaseColor.copy(alpha = 0.2f)
 
-    val isLandscape =
-        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val window = `in`.melo.sharedui.adaptive.currentWindowLayout
+    val isLandscape = window.isWide
+    // A tablet on its side: room for the top bar over a cover and its controls side by side.
+    val bandedLandscape = isLandscape && isBandedLandscape(window.width, window.height)
 
     val onAlbumSongSelected: (Song, Int) -> Unit = { newSong, index ->
         playerViewModel.showAndPlaySong(
@@ -439,9 +439,8 @@ fun FullPlayerContent(
 
     // Portrait on a phone-shaped screen only: on a wide one a full-width square would
     // leave no room for the controls under it, so the card stays.
-    val configuration = LocalConfiguration.current
     val fullBleedCover = appSettings.fullScreenCoverArt && !isLandscape &&
-        configuration.screenWidthDp <= configuration.screenHeightDp * FULL_BLEED_MAX_ASPECT
+        window.width <= window.height * FULL_BLEED_MAX_ASPECT
     val playerCanvas = rememberPlayerCanvas(
         song, appSettings.animatedCanvas, appSettings.canvasOverCellular,
         spotifyFirst = appSettings.preferredCanvas == AppSettings.CANVAS_SPOTIFY,
@@ -724,7 +723,7 @@ fun FullPlayerContent(
         topBar = {
             // MD3: TopAppBar 在竖屏时滑入，横屏时向上滑出淡出
             AnimatedVisibility(
-                visible = !isLandscape,
+                visible = !isLandscape || bandedLandscape,
                 enter = fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
                         slideInVertically(
                             initialOffsetY = { -it / 2 },
@@ -854,9 +853,12 @@ fun FullPlayerContent(
             if (isLandscape) {
                 FullPlayerLandscapeContent(
                     paddingValues = paddingValues,
+                    banded = bandedLandscape,
+                    lyricStripSection = lyricStripSection,
                     albumCoverSection = albumCoverSection,
                     coverChrome = landscapeCoverChrome,
-                    songMetadataSection = landscapeSongMetadataSection,
+                    // With the top bar shown, its queue button stands in for the title row's.
+                    songMetadataSection = if (bandedLandscape) portraitSongMetadataSection else landscapeSongMetadataSection,
                     playerProgressSection = playerProgressSection,
                     controlsSection = controlsSection
                 )
@@ -1288,20 +1290,28 @@ private fun FullBleedPortraitContent(
 @Composable
 internal fun FullPlayerLandscapeContent(
     paddingValues: PaddingValues,
+    banded: Boolean = false,
+    lyricStripSection: @Composable () -> Unit = {},
     albumCoverSection: @Composable (Modifier) -> Unit,
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
     controlsSection: @Composable () -> Unit,
     coverChrome: @Composable BoxScope.() -> Unit = {},
 ) {
-    Row(
-        modifier = Modifier
+    BoxWithConstraints(
+        Modifier
             .fillMaxSize()
             .padding(paddingValues)
-            .padding(
-                horizontal = 24.dp,
-                vertical = 0.dp
-            ),
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+    // The cover is a square as wide as its half. On a phone on its side the row fills the
+    // screen and the buttons sit on the cover. On a tablet ([banded]) the top bar carries the
+    // buttons and the player is a band as tall as the cover, centred, so nothing is pinned to
+    // the top over a gap.
+    val coverBand = minOf((maxWidth - LANDSCAPE_PANE_GAP) / 2 + LANDSCAPE_COVER_PADDING * 2, maxHeight)
+    Row(
+        modifier = if (banded) Modifier.fillMaxWidth().height(coverBand) else Modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -1311,17 +1321,27 @@ internal fun FullPlayerLandscapeContent(
         ) {
             albumCoverSection(Modifier.fillMaxHeight())
             // Over the card, which sits under the section's 8dp top padding.
-            Box(Modifier.matchParentSize().padding(vertical = 8.dp)) { coverChrome() }
+            if (!banded) Box(Modifier.matchParentSize().padding(vertical = 8.dp)) { coverChrome() }
         }
-        Spacer(Modifier.width(9.dp))
-        Column(
+        Spacer(Modifier.width(LANDSCAPE_PANE_GAP))
+        if (banded) Column(
+            // As portrait stacks them: the title, its lyric line, the scrubber and the controls
+            // held together, centred beside the cover.
+            modifier = Modifier.fillMaxHeight().weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            songMetadataSection()
+            Spacer(Modifier.height(4.dp))
+            lyricStripSection()
+            Spacer(Modifier.height(BANDED_STACK_GAP))
+            playerProgressSection()
+            Spacer(Modifier.height(BANDED_STACK_GAP))
+            controlsSection()
+        } else Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .weight(1f)
-                .padding(
-                    horizontal = 0.dp,
-                    vertical = 0.dp
-                ),
+                .weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -1330,4 +1350,25 @@ internal fun FullPlayerLandscapeContent(
             controlsSection()
         }
     }
+    }
 }
+
+/** The gap between the landscape player's cover and its controls. */
+private val LANDSCAPE_PANE_GAP = 9.dp
+
+/** The cover section's padding above and below its card. */
+private val LANDSCAPE_COVER_PADDING = 8.dp
+
+/** The gap between the title block, the scrubber and the controls on a tablet on its side. */
+private val BANDED_STACK_GAP = 16.dp
+
+/** Room kept for the top bar and the system bars over and under the cover's band. */
+private val BANDED_CHROME_ALLOWANCE = 120.dp
+
+/**
+ * Whether a window [width] by [height] lays the landscape player out as a band: the side
+ * padding (24dp each side) and a half-width cover, plus the top bar, still fit the height.
+ * True for a tablet on its side, false for a phone on its side.
+ */
+internal fun isBandedLandscape(width: Dp, height: Dp): Boolean =
+    (width - 48.dp - LANDSCAPE_PANE_GAP) / 2 + LANDSCAPE_COVER_PADDING * 2 + BANDED_CHROME_ALLOWANCE <= height

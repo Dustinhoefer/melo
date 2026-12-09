@@ -48,26 +48,30 @@ object MeloLayout {
     /** Gap between items in a shelf or grid. */
     val ItemGap = Space2
 
-    /** The narrowest a page of a sideways track shelf gets before a wide screen shows one more. */
-    val ShelfPageMinWidth = 320.dp
+    // Adaptive sizes live in sharedUi (`in.melo.sharedui.adaptive`); these name them here too.
 
-    /**
-     * How many cells at least [minCell] wide fit across [available], [gap] apart, kept within
-     * [atLeast] and [atMost]. A phone gets the count it always had; a tablet or a turned
-     * screen gets more cells rather than bigger ones.
-     */
+    /** The narrowest a page of a sideways track shelf gets before a wide window shows one more. */
+    val ShelfPageMinWidth = `in`.melo.sharedui.adaptive.ShelfPageMinWidth
+
+    /** The widest a run of reading text gets, such as lyrics. */
+    val ReadingMaxWidth = `in`.melo.sharedui.adaptive.ReadingMaxWidth
+
+    /** The widest a settings page's rows get. */
+    val SettingsPageMaxWidth = `in`.melo.sharedui.adaptive.SettingsPageMaxWidth
+
+    /** The widest a detail page's play row gets, gutters included. */
+    val PlayRowMaxWidth = `in`.melo.sharedui.adaptive.PlayRowMaxWidth
+
+    /** The most of the window's height a detail page's header picture or cover takes. */
+    const val ArtMaxScreenShare = `in`.melo.sharedui.adaptive.ArtMaxScreenShare
+
+    /** See `in.melo.sharedui.adaptive.columns`. */
     fun columns(available: Dp, minCell: Dp, gap: Dp, atLeast: Int = 1, atMost: Int = Int.MAX_VALUE): Int =
-        ((available + gap) / (minCell + gap)).toInt().coerceIn(atLeast, maxOf(atLeast, atMost))
+        `in`.melo.sharedui.adaptive.columns(available, minCell, gap, atLeast, atMost)
 
-    /**
-     * The width of one page in a sideways track shelf: a single page on a phone, side by side
-     * pages where the screen has room, always leaving [peek] of the next in view.
-     */
-    fun shelfPageWidth(available: Dp, gap: Dp, peek: Dp): Dp {
-        val room = available - peek
-        val pages = columns(room, ShelfPageMinWidth, gap)
-        return ((room - gap * (pages - 1)) / pages).coerceAtLeast(160.dp)
-    }
+    /** See `in.melo.sharedui.adaptive.shelfPageWidth`. */
+    fun shelfPageWidth(available: Dp, gap: Dp, peek: Dp): Dp =
+        `in`.melo.sharedui.adaptive.shelfPageWidth(available, gap, peek)
 
     /** Gap above a section header, between one shelf and the next. */
     val SectionGap = Space8
@@ -135,7 +139,7 @@ object MeloLayout {
      * How wide the floating bars ever get. Clear of the widest phone, so on a phone it
      * does nothing; on a tablet the bars stop growing and centre instead of stretching.
      */
-    val FloatingBarMaxWidth = 440.dp
+    val FloatingBarMaxWidth = `in`.melo.sharedui.components.FLOATING_BAR_MAX_WIDTH
 
     /** Thickness of hairlines: dividers and the artwork outline. */
     val Hairline = 0.5.dp

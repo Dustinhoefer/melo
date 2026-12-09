@@ -8,6 +8,7 @@
  */
 package `in`.melo.presentation.screens
 
+import `in`.melo.sharedui.adaptive.readableWidth
 import `in`.melo.presentation.components.MeloTopBar
 import `in`.melo.ui.glass.MeloSwitch
 import `in`.melo.presentation.icons.MeloIcons
@@ -149,16 +150,13 @@ internal fun SettingsScaffold(title: String, navController: NavHostController, c
             // Across a phone; on a tablet or a turned screen the rows stop at a readable width,
             // centred, while the whole page still scrolls.
             Column(
-                Modifier.widthIn(max = SettingsPageMaxWidth).fillMaxWidth(),
+                Modifier.readableWidth(MeloLayout.SettingsPageMaxWidth),
                 verticalArrangement = Arrangement.spacedBy(MeloLayout.Space6),
                 content = content,
             )
         }
     }
 }
-
-/** The widest a settings page's rows get. */
-private val SettingsPageMaxWidth = 720.dp
 
 @Composable
 private fun CategoryRow(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {

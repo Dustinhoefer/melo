@@ -43,7 +43,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -84,7 +83,7 @@ internal fun CollectionDetailLayout(
     val palette = rememberPagePalette(item.imageUrl.takeIf { settings.detailPageTint }, isDarkTheme)
     val base = if (settings.detailPageTint) MaterialTheme.colorScheme.tintedBy(palette) else MaterialTheme.colorScheme
     ProvidePageChrome(palette, settings.detailPageTint)
-    val configuration = LocalConfiguration.current
+    val window = `in`.melo.sharedui.adaptive.currentWindowLayout
     val density = LocalDensity.current
     val hasSong by ui.derivedHasSong.collectAsStateWithLifecycle()
     val fabBottomPadding by animateDpAsState(if (hasSong) MiniPlayerHeight + 16.dp else 16.dp, label = "detailBottom")
@@ -96,8 +95,8 @@ internal fun CollectionDetailLayout(
         // whole, below the status bar, with the title under it rather than over its foot.
         // As wide as the screen on a phone; a tablet or a turned screen caps it by height, so
         // the title and the play button stay in view under it.
-        val screenWidth = configuration.screenWidthDp.dp
-        val coverSize = minOf(screenWidth, (configuration.screenHeightDp * ART_MAX_SCREEN_SHARE).dp)
+        val screenWidth = window.width
+        val coverSize = minOf(screenWidth, window.height * `in`.melo.ui.theme.MeloLayout.ArtMaxScreenShare)
         val cover = CoverFrame(statusBarHeight, coverSize, narrow = coverSize < screenWidth - 1.dp)
         val artHeight = statusBarHeight + coverSize + 56.dp
         val artHeightPx = with(density) { (statusBarHeight + coverSize).toPx() }
