@@ -13,6 +13,7 @@ import `in`.melo.presentation.icons.MeloIcons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -144,6 +145,9 @@ internal fun ShelfListRow(item: Music, ui: PlayerViewModel, onClick: () -> Unit,
     }
 }
 
+/** The narrowest a pill or grid card gets before a wide screen fits another to the row. */
+internal val PillMinWidth = 170.dp
+
 /** Lays out a shelf's items in the chosen [style]. Pills are drawn by the caller. */
 @Composable
 internal fun ShelfItems(
@@ -165,22 +169,29 @@ internal fun ShelfItems(
                 }
             }
         }
-        ShelfStyle.GRID -> Column(Modifier.padding(horizontal = MeloLayout.PageGutter), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            items.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    row.forEach { item ->
-                        ShelfCoverCard(item, ui, Modifier.weight(1f), { onClick(item) }, { onLongClick(item) }, ShelfCarouselArtSize)
+        ShelfStyle.GRID -> BoxWithConstraints(Modifier.padding(horizontal = MeloLayout.PageGutter)) {
+            // Two across on a phone; a wide screen fits more rather than blowing the covers up.
+            val perRow = MeloLayout.columns(maxWidth, PillMinWidth, 16.dp, atLeast = 2)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                items.chunked(perRow).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        row.forEach { item ->
+                            ShelfCoverCard(item, ui, Modifier.weight(1f), { onClick(item) }, { onLongClick(item) }, ShelfCarouselArtSize)
+                        }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
         ShelfStyle.LIST -> CompactTrackShelf(items, onClick, onLongClick)
-        else -> Column(Modifier.padding(horizontal = MeloLayout.PageGutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { item -> pill(item, Modifier.weight(1f)) }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+        else -> BoxWithConstraints(Modifier.padding(horizontal = MeloLayout.PageGutter)) {
+            val perRow = MeloLayout.columns(maxWidth, PillMinWidth, 8.dp, atLeast = 2)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items.chunked(perRow).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { item -> pill(item, Modifier.weight(1f)) }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
         }

@@ -71,6 +71,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -559,6 +561,10 @@ internal fun DetailPlayRow(
         },
         modifier = modifier
             .fillMaxWidth()
+            // Across a phone; centred and held to a comfortable reach on a tablet or a turned screen.
+            .wrapContentWidth()
+            .widthIn(max = PLAY_ROW_MAX_WIDTH)
+            .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .height(PLAY_ROW_HEIGHT),
     ) { measurables, constraints ->
@@ -719,6 +725,9 @@ internal fun Modifier.foldedBar(backdrop: LayerBackdrop?, color: Color, alpha: F
 
 private val FOLDED_BLUR = 24.dp
 private const val FOLDED_SCALE = 0.33f
+
+/** The widest the play row gets, gutters included. */
+private val PLAY_ROW_MAX_WIDTH = 600.dp
 
 private val PLAY_ROW_HEIGHT = 50.dp
 private val PLAY_ROW_GAP = 12.dp

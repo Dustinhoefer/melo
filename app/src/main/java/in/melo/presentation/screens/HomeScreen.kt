@@ -1254,15 +1254,18 @@ private fun PinsCollage(
             pattern = pattern,
             onSongClick = { song -> pins.firstOrNull { it.id == song.id }?.let(open) },
         )
-        pins.chunked(2).forEach { row ->
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = MeloLayout.PageGutter),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                row.forEach { item ->
-                    PinnedPill(item, ui, Modifier.weight(1f), { open(item) }, { showOptions(item) })
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = MeloLayout.PageGutter)) {
+            // Two to a row on a phone; a wide screen fits more rather than stretching them.
+            val perRow = MeloLayout.columns(maxWidth, PillMinWidth, 8.dp, atLeast = 2)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                pins.chunked(perRow).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { item ->
+                            PinnedPill(item, ui, Modifier.weight(1f), { open(item) }, { showOptions(item) })
+                        }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         if (pins.size > 1) Box(Modifier.fillMaxWidth().padding(horizontal = MeloLayout.PageGutter), contentAlignment = Alignment.CenterEnd) {

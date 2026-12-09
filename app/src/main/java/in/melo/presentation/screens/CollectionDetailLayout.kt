@@ -94,12 +94,15 @@ internal fun CollectionDetailLayout(
         // The cover sits behind the list and the list scrolls over it: the cover rises a fraction
         // of the scroll and fades while the title climbs, then holds under the bar. It is shown
         // whole, below the status bar, with the title under it rather than over its foot.
-        val coverSize = configuration.screenWidthDp.dp
-        val cover = CoverFrame(statusBarHeight, coverSize)
+        // As wide as the screen on a phone; a tablet or a turned screen caps it by height, so
+        // the title and the play button stay in view under it.
+        val screenWidth = configuration.screenWidthDp.dp
+        val coverSize = minOf(screenWidth, (configuration.screenHeightDp * ART_MAX_SCREEN_SHARE).dp)
+        val cover = CoverFrame(statusBarHeight, coverSize, narrow = coverSize < screenWidth - 1.dp)
         val artHeight = statusBarHeight + coverSize + 56.dp
         val artHeightPx = with(density) { (statusBarHeight + coverSize).toPx() }
         val stopPx = (artHeightPx - with(density) { minTopBarHeight.toPx() }).coerceAtLeast(1f)
-        val requestSize = remember(configuration.screenWidthDp, density.density, artHeightPx) {
+        val requestSize = remember(coverSize, density.density, artHeightPx) {
             Size(with(density) { coverSize.roundToPx() }, with(density) { coverSize.roundToPx() })
         }
         val scrolledPx by remember(stopPx) {

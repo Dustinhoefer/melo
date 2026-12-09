@@ -48,6 +48,27 @@ object MeloLayout {
     /** Gap between items in a shelf or grid. */
     val ItemGap = Space2
 
+    /** The narrowest a page of a sideways track shelf gets before a wide screen shows one more. */
+    val ShelfPageMinWidth = 320.dp
+
+    /**
+     * How many cells at least [minCell] wide fit across [available], [gap] apart, kept within
+     * [atLeast] and [atMost]. A phone gets the count it always had; a tablet or a turned
+     * screen gets more cells rather than bigger ones.
+     */
+    fun columns(available: Dp, minCell: Dp, gap: Dp, atLeast: Int = 1, atMost: Int = Int.MAX_VALUE): Int =
+        ((available + gap) / (minCell + gap)).toInt().coerceIn(atLeast, maxOf(atLeast, atMost))
+
+    /**
+     * The width of one page in a sideways track shelf: a single page on a phone, side by side
+     * pages where the screen has room, always leaving [peek] of the next in view.
+     */
+    fun shelfPageWidth(available: Dp, gap: Dp, peek: Dp): Dp {
+        val room = available - peek
+        val pages = columns(room, ShelfPageMinWidth, gap)
+        return ((room - gap * (pages - 1)) / pages).coerceAtLeast(160.dp)
+    }
+
     /** Gap above a section header, between one shelf and the next. */
     val SectionGap = Space8
 

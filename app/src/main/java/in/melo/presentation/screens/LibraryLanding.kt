@@ -59,6 +59,10 @@ import `in`.melo.ui.theme.label
 import `in`.melo.ui.theme.secondaryLabel
 
 private const val GridColumns = 3
+
+/** A wide screen adds suggestions rather than blowing them up: cells stay about this small. */
+private val GridMinCell = 104.dp
+internal const val GridMaxColumns = 8
 private const val GridRows = 2
 private val GridSpacing = 12.dp
 private val FeedCardWidth = 140.dp
@@ -149,12 +153,14 @@ private fun SuggestionGrid(items: List<Music>, onOpen: (Music) -> Unit, onLongPr
     BoxWithConstraints(
         Modifier.fillMaxWidth().padding(horizontal = MeloLayout.PageGutter).padding(top = 4.dp, bottom = 10.dp),
     ) {
-        val cell = (maxWidth - GridSpacing * (GridColumns - 1)) / GridColumns
+        val columns = MeloLayout.columns(maxWidth, GridMinCell, GridSpacing, atLeast = GridColumns, atMost = GridMaxColumns)
+        val cell = (maxWidth - GridSpacing * (columns - 1)) / columns
+        val rows = minOf(GridRows, (items.size + columns - 1) / columns)
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            for (row in 0 until GridRows) {
+            for (row in 0 until rows) {
                 Row(horizontalArrangement = Arrangement.spacedBy(GridSpacing)) {
-                    for (column in 0 until GridColumns) {
-                        val item = items.getOrNull(row * GridColumns + column)
+                    for (column in 0 until columns) {
+                        val item = items.getOrNull(row * columns + column)
                         if (item != null) LandingCard(item, cell, centered = true, onOpen, onLongPress)
                         else Spacer(Modifier.width(cell))
                     }

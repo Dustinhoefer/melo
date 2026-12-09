@@ -326,7 +326,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
         (localPlaylists.map { it.asMusic() } + youTubePlaylists + content?.playlists.orEmpty() +
             content?.albums.orEmpty() + content?.artists.orEmpty())
             .sortedWith(compareByDescending<Music> { listening[it.id]?.lastPlayed ?: 0L }.thenByDescending { listening[it.id]?.plays ?: 0 })
-            .take(6)
+            .take(GridMaxColumns * 2)
     }
     val recentlyPlayed = remember(history) { history.map { it.track }.distinctBy { it.id }.take(15) }
     val recentlyAdded = remember(localTracks, content?.savedTracks) {

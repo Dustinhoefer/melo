@@ -144,11 +144,21 @@ internal fun SettingsScaffold(title: String, navController: NavHostController, c
                 .padding(PaddingValues(start = MeloLayout.PageGutter, end = MeloLayout.PageGutter, top = inner.calculateTopPadding() + MeloLayout.Space2,
                     bottom = MeloLayout.Space8 + `in`.melo.presentation.components.MiniPlayerHeight +
                         androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())),
-            verticalArrangement = Arrangement.spacedBy(MeloLayout.Space6),
-            content = content,
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Across a phone; on a tablet or a turned screen the rows stop at a readable width,
+            // centred, while the whole page still scrolls.
+            Column(
+                Modifier.widthIn(max = SettingsPageMaxWidth).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(MeloLayout.Space6),
+                content = content,
+            )
+        }
     }
 }
+
+/** The widest a settings page's rows get. */
+private val SettingsPageMaxWidth = 720.dp
 
 @Composable
 private fun CategoryRow(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {

@@ -186,7 +186,10 @@ fun ArtistDetailScreen(
     // fraction of the scroll and fades while the name climbs, then holds under the bar.
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val minTopBarHeight = 64.dp + statusBarHeight
-    val artHeight = configuration.screenWidthDp.dp.coerceAtLeast(300.dp)
+    // As tall as the screen is wide on a phone; a turned or wide screen keeps the name and
+    // the buttons in view under it.
+    val artHeight = minOf(configuration.screenWidthDp.dp, (configuration.screenHeightDp * ART_MAX_SCREEN_SHARE).dp)
+        .coerceAtLeast(240.dp)
     val artHeightPx = with(density) { artHeight.toPx() }
     val stopPx = (artHeightPx - with(density) { minTopBarHeight.toPx() }).coerceAtLeast(1f)
     val headerImageRequestSize = remember(configuration.screenWidthDp, density.density, artHeightPx) {
@@ -366,7 +369,7 @@ fun ArtistDetailScreen(
                     }
                     val pages = shownSongs.chunked(4)
                     val pagerState = rememberLazyListState()
-                    val pageWidth = (configuration.screenWidthDp.dp - 48.dp).coerceAtLeast(240.dp)
+                    val pageWidth = `in`.melo.ui.theme.MeloLayout.shelfPageWidth(configuration.screenWidthDp.dp - 32.dp, gap = 8.dp, peek = 16.dp)
                     ShelfRow(
                         state = pagerState,
                         modifier = Modifier.pageEntrance(2, entrance),
@@ -676,8 +679,21 @@ internal fun ArtistArtLayer(
             val request = remember(image, requestSize) {
                 ImageRequest.Builder(context).data(image).size(requestSize).crossfade(true).build()
             }
-            val frame = if (cover == null) Modifier.fillMaxSize()
-                else Modifier.padding(top = cover.top).fillMaxWidth().height(cover.size)
+            val frame = when {
+                cover == null -> Modifier.fillMaxSize()
+                cover.narrow -> Modifier.align(Alignment.TopCenter).padding(top = cover.top).size(cover.size)
+                else -> Modifier.padding(top = cover.top).fillMaxWidth().height(cover.size)
+            }
+            // A cover narrower than the screen: its own picture, blurred, fills the sides.
+            if (cover?.narrow == true && soften) AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = NARROW_COVER_BACKDROP_ALPHA }
+                    .blur(64.dp, BlurredEdgeTreatment.Rectangle),
+            )
             AsyncImage(
                 model = request,
                 contentDescription = null,
@@ -725,8 +741,17 @@ internal fun ArtistArtLayer(
     }
 }
 
-/** Where a square cover sits in [ArtistArtLayer]: below [top], [size] tall. */
-internal data class CoverFrame(val top: Dp, val size: Dp)
+/**
+ * Where a square cover sits in [ArtistArtLayer]: below [top], [size] tall. A [narrow] cover is
+ * narrower than the screen and sits centred, its own picture blurred out to the sides.
+ */
+internal data class CoverFrame(val top: Dp, val size: Dp, val narrow: Boolean = false)
+
+/** The most of the screen's height the header picture or cover takes, so what's under it stays in view. */
+internal const val ART_MAX_SCREEN_SHARE = 0.6f
+
+/** How strongly a narrow cover's blurred picture shows at its sides. */
+private const val NARROW_COVER_BACKDROP_ALPHA = 0.55f
 
 /** How much of a cover's foot runs into the page colour. */
 private val CoverFadeIn = 28.dp

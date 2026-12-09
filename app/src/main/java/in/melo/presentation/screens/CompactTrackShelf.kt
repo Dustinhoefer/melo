@@ -43,7 +43,7 @@ import `in`.melo.presentation.components.SmartImageListTargetSize
 import `in`.melo.presentation.components.artworkRim
 import `in`.melo.ui.theme.MeloLayout
 
-/** Four-row track shelf: each column pages sideways, leaving the next cover in view. */
+/** Four-row track shelf: each column pages sideways, leaving the next cover in view. Wide screens show columns side by side. */
 @Composable
 internal fun CompactTrackShelf(
     tracks: List<Music>,
@@ -54,7 +54,7 @@ internal fun CompactTrackShelf(
     val pages = remember(tracks) { tracks.chunked(4) }
     val state = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val width = (maxWidth - MeloLayout.PageGutter * 2 - 24.dp).coerceAtLeast(160.dp)
+        val width = MeloLayout.shelfPageWidth(maxWidth - MeloLayout.PageGutter * 2, gap = 12.dp, peek = 24.dp)
         LazyRow(
             state = state,
             flingBehavior = rememberSnapFlingBehavior(state, snapPosition = SnapPosition.Start),
