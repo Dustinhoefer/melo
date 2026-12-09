@@ -59,8 +59,10 @@ android {
         buildConfigField("String", "LASTFM_SECRET", "\"${scrobbleKey("LASTFM_SECRET")}\"")
         buildConfigField("String", "SONOSPHERE_API_KEY", "\"${scrobbleKey("SONOSPHERE_API_KEY")}\"")
         buildConfigField("String", "SONOSPHERE_SECRET", "\"${scrobbleKey("SONOSPHERE_SECRET")}\"")
-        // The Melo Together server new rooms are made on (TOGETHER_SERVER, like the keys above); users can set their own.
-        buildConfigField("String", "TOGETHER_SERVER", "\"${scrobbleKey("TOGETHER_SERVER")}\"")
+        // The Melo Together server new rooms are made on: the public one unless TOGETHER_SERVER says
+        // otherwise (like the keys above). Users can set their own in the app.
+        val togetherServer = scrobbleKey("TOGETHER_SERVER").ifBlank { "https://melo-together.onrender.com" }
+        buildConfigField("String", "TOGETHER_SERVER", "\"$togetherServer\"")
         buildConfigField("boolean", "IS_TV", "false")
         buildConfigField("boolean", "IS_ISLAND", "false")
     }
