@@ -166,8 +166,21 @@ internal class TogetherSync(
                     false
                 } else true
             }
-            else -> false
+            else -> {
+                if (command in SKIP_AND_SEEK) explainRefusal()
+                false
+            }
         }
+    }
+
+    private var explainedAtMs = 0L
+
+    /** A skip or a seek that does nothing would look broken: say once in a while who has the controls. */
+    private fun explainRefusal() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - explainedAtMs < EXPLAIN_EVERY_MS) return
+        explainedAtMs = now
+        Together.notice(`in`.melo.R.string.together_host_controls)
     }
 
     // ------------------------------------------------------------------------------------ host --
@@ -393,6 +406,15 @@ internal class TogetherSync(
         const val PUBLISH_DEBOUNCE_MS = 150L
         const val HOST_CHECK_MS = 2_000L
         const val HOST_DRIFT_LIMIT_MS = 400L
+        const val EXPLAIN_EVERY_MS = 4_000L
+        /** The controls a listener reaches for to move the music, which only the host can. */
+        private val SKIP_AND_SEEK = setOf(
+            Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, Player.COMMAND_SEEK_TO_MEDIA_ITEM,
+            Player.COMMAND_SEEK_BACK, Player.COMMAND_SEEK_FORWARD,
+            Player.COMMAND_SET_SHUFFLE_MODE, Player.COMMAND_SET_REPEAT_MODE,
+        )
         /** The current song and the 25 after it, the server's own limit. */
         const val MAX_QUEUE = 26
 

@@ -842,9 +842,6 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
             `in`.melo.playback.PlaybackSkips.skips.collect { skip -> mutableMessage.value = `in`.melo.playback.PlaybackSkips.message(app, skip) }
         }
         viewModelScope.launch {
-            `in`.melo.together.Together.notices.collect { notice -> mutableMessage.value = app.getString(notice) }
-        }
-        viewModelScope.launch {
             spotifyAccountProfile.collect { profile -> `in`.melo.together.Together.setProfile(profile?.displayName, profile?.imageUrl) }
         }
         if (mutableGuest.value) installLibrary(emptyLibrary(), false)
