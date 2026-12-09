@@ -705,6 +705,11 @@
     <string name="player_canvas_source">Canvas: %1$s</string>
     <string name="settings_fold_mini_player_title">Riduci nella barra delle schede</string>
     <string name="settings_fold_mini_player_subtitle">Scorrendo verso il basso, la barra delle schede si riduce alla pagina in cui sei e il mini player si aggancia accanto</string>
+    <string name="settings_side_player_title">Lettore accanto alle pagine</string>
+    <string name="settings_side_player_subtitle">Sugli schermi larghi il lettore resta aperto a destra mentre navighi</string>
+    <string name="player_cd_full_screen">Lettore a schermo intero</string>
+    <string name="player_cd_exit_full_screen">Mostra le pagine accanto al lettore</string>
+    <string name="docked_player_empty">Scegli qualcosa da ascoltare</string>
     <string name="for_you_customize">Personalizza Per te</string>
     <string name="for_you_customize_body">Scegli le sezioni mostrate in Per te e trascinale nell’ordine che preferisci.</string>
     <string name="for_you_shown">Mostrate</string>

@@ -233,8 +233,10 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     val onSeek = remember(playerViewModel) { playerViewModel::seekTo }
                     val onNext = remember(playerViewModel) { playerViewModel::nextSong }
                     val onPrevious = remember(playerViewModel) { playerViewModel::previousSong }
-                    val onCollapse = remember(playerViewModel) {
-                        { playerViewModel.collapsePlayerSheet() }
+                    // In the side pane the button grows the player over the pages and back.
+                    val dockedPlayer = LocalDockedPlayer.current
+                    val onCollapse = remember(playerViewModel, dockedPlayer) {
+                        dockedPlayer?.toggleFullScreen ?: { playerViewModel.collapsePlayerSheet() }
                     }
                     val onShuffleToggle = remember(playerViewModel) {
                         { playerViewModel.toggleShuffle() }

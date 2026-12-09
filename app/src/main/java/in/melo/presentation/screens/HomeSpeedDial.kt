@@ -140,6 +140,26 @@ private val SPEED_DIAL_EDGE = 16.dp
 private val SPEED_DIAL_SHAPE = androidx.compose.foundation.shape.RoundedCornerShape(MeloLayout.CornerControl)
 /** A short page shrinks the square tiles, to no less than this much of a third of the width. */
 private const val SPEED_DIAL_MIN_SCALE = 0.8f
+
+/**
+ * How a page of [pageSize] tiles is laid out, as rows by columns, so its square tiles are as
+ * big as they can be in [width] by [height] with [gap] between them, the whole page in view.
+ * Between layouts that give the same size, the one with more rows wins, as on a phone.
+ */
+internal fun dialGrid(pageSize: Int, width: Dp, height: Dp, gap: Dp): Pair<Int, Int> {
+    var best = SPEED_DIAL_COLUMNS.coerceAtMost(pageSize).let { (pageSize / it) to it }
+    var bestSide = (-1).dp
+    for (rows in pageSize downTo 1) {
+        if (pageSize % rows != 0) continue
+        val columns = pageSize / rows
+        val side = minOf((width - gap * (columns - 1)) / columns, (height - gap * (rows - 1)) / rows)
+        if (side > bestSide + 0.5.dp) {
+            bestSide = side
+            best = rows to columns
+        }
+    }
+    return best
+}
 /** The page dots' row under the grid: 10dp over a 16dp row. */
 private val SPEED_DIAL_DOTS_HEIGHT = 16.dp
 
@@ -370,20 +390,28 @@ internal fun HomeSpeedDial(
         // them, centred, with the dots right under the grid. The page's room leaves the mini
         // player's place whether or not a song is on, so a song starting never reshapes the tiles.
         val fillsPage = pageHeight != null
-        val gridRows = if (!wide) safeRows else if (pageSize % 2 == 0) 2 else 1
-        val gridColumns = pageSize / gridRows
+        // Wider than a phone but not wide (a tablet held upright, the pages beside the side
+        // player), the page takes whichever rows and columns give the biggest tiles that all fit.
+        val fitToRoom = !wide && `in`.melo.sharedui.adaptive.currentWindowLayout.widthClass !=
+            `in`.melo.sharedui.adaptive.WidthClass.Compact
         if (loading || slots.isNotEmpty()) BoxWithConstraints(
             Modifier.fillMaxWidth().then(if (fillsPage) Modifier.weight(1f) else Modifier),
         ) {
             val contentWidth = maxWidth - SPEED_DIAL_EDGE * 2
-            val full = (contentWidth - SPEED_DIAL_GAP * (gridColumns - 1)) / gridColumns
             val dotsHeight = if (pageCount > 1) SPEED_DIAL_DOTS_HEIGHT else 0.dp
             val hintUnderDots = fillsPage && onScrollToFeed != null
             val hintHeight = if (hintUnderDots) SPEED_DIAL_HINT_HEIGHT else 0.dp
             val room = if (fillsPage) maxHeight - dotsHeight - hintHeight else maxGridHeight
+            val (gridRows, gridColumns) = if (fitToRoom && room != null) {
+                dialGrid(pageSize, contentWidth, room, SPEED_DIAL_GAP)
+            } else {
+                val rowsHere = if (!wide) safeRows else if (pageSize % 2 == 0) 2 else 1
+                rowsHere to pageSize / rowsHere
+            }
+            val full = (contentWidth - SPEED_DIAL_GAP * (gridColumns - 1)) / gridColumns
             val fit = room?.let { (it - SPEED_DIAL_GAP * (gridRows - 1)) / gridRows }
             // Wide, the tiles take the height there is: the floor would push the rows off the page.
-            val side = fit?.let { minOf(full, if (wide) it.coerceAtLeast(0.dp) else maxOf(it, full * SPEED_DIAL_MIN_SCALE)) } ?: full
+            val side = fit?.let { minOf(full, if (wide || fitToRoom) it.coerceAtLeast(0.dp) else maxOf(it, full * SPEED_DIAL_MIN_SCALE)) } ?: full
             val gridHeight = side * gridRows + SPEED_DIAL_GAP * (gridRows - 1)
             val sideInset = ((contentWidth - side * gridColumns - SPEED_DIAL_GAP * (gridColumns - 1)) / 2).coerceAtLeast(0.dp)
             val tile = Modifier.size(side).dialTileOutset()

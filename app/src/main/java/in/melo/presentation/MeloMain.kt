@@ -32,6 +32,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -205,8 +210,21 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
 
     val playerConfig by playerViewModel.playerConfigSlice.collectAsStateWithLifecycle()
     val navBarStyle = playerConfig.navBarStyle
+    // A wide window keeps the player open in a pane at its side, the pages in a lane beside it.
+    val window = `in`.melo.sharedui.adaptive.currentWindowLayout
+    val sidePane = if (settings.sidePlayer) `in`.melo.sharedui.adaptive.sidePaneWidth(window) else null
+    val docked = sidePane != null
     // A window wider than tall leaves little height, so the bar there shows its icons alone.
-    val isLandscape = `in`.melo.sharedui.adaptive.currentWindowLayout.isWide
+    // The lane beside the side player is taller than wide, so it keeps the usual bar.
+    val isLandscape = window.isWide && !docked
+    // The side player opens on its own: the shared sheet stays closed, so the pages aren't
+    // blurred or covered, and turning back to the sheet shows the mini player.
+    val sharedSheetState by playerViewModel.sheetState.collectAsStateWithLifecycle()
+    LaunchedEffect(docked, sharedSheetState) {
+        if (!docked) return@LaunchedEffect
+        if (sharedSheetState == `in`.melo.presentation.viewmodel.PlayerSheetState.EXPANDED) playerViewModel.collapsePlayerSheet()
+        playerViewModel.playerContentExpansionFraction.snapTo(0f)
+    }
     val navBarCompactSetting by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val navBarCompactMode = navBarCompactSetting || isLandscape
     val floatingNavBarCornerRadius = FloatingNavBarCornerRadius
@@ -254,7 +272,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     // it in the same row for as long as something is playing, rather than in a row of its own.
     val navSplit = isLandscape && !shouldHideNavigationBar && playingSongId != null
     val navFolded = navSplit ||
-        (!isLandscape && navFoldRequested && settings.foldMiniPlayer && !shouldHideNavigationBar && playingSongId != null)
+        (!isLandscape && !docked && navFoldRequested && settings.foldMiniPlayer && !shouldHideNavigationBar && playingSongId != null)
     val navFoldState = animateFloatAsState(
         targetValue = if (navFolded) 1f else 0f,
         animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 420f),
@@ -384,6 +402,9 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
         `in`.melo.presentation.components.LocalAmbientAccent provides if (ambientOn) brandAccent ?: nowPlayingTint else null,
         `in`.melo.ui.theme.LocalNowPlayingTint provides nowPlayingTint,
     ) {
+    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxHeight().width(window.width - (sidePane ?: 0.dp))) {
+    `in`.melo.sharedui.adaptive.ProvidePaneLayout {
     Scaffold(
         modifier = Modifier.fillMaxSize()
             .then(if (ambientBlobs != null) Modifier.ambientTouchHold() else Modifier)
@@ -394,7 +415,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 val currentSongId by remember {
                     playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged()
                 }.collectAsStateWithLifecycle(initialValue = null)
-                val showPlayerContentArea = currentSongId != null
+                val showPlayerContentArea = currentSongId != null && !docked
                 val navBarElevation = 0.dp
                 val animatedNavBarCornerRadius = animateDpAsState(
                     targetValue = floatingNavBarCornerRadius,
@@ -560,6 +581,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             val isExpandedOrExpanding by remember {
                 derivedStateOf { playerViewModel.playerContentExpansionFraction.value > 0.01f }
             }
+            if (!docked) {
             AnimatedVisibility(
                 visible = isExpandedOrExpanding,
                 enter = fadeIn(animationSpec = tween(durationMillis = 350)),
@@ -592,6 +614,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                 collapsedExtraEndPx = foldExtraEndPx,
                 collapsedExtraYPx = foldExtraYPx,
             )
+            }
 
             val dismissUndoBarSlice by remember {
                 playerViewModel.playerUiState
@@ -616,6 +639,20 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             }
         }
     }
+    }
+    }
+    if (sidePane != null) {
+        SidePlayerPane(
+            playerViewModel = playerViewModel,
+            navController = navController,
+            windowWidth = window.width,
+            paneWidth = sidePane,
+            fullScreenChosen = settings.sidePlayerFullScreen,
+            onFullScreenChange = { full -> playerViewModel.updateSettings { it.copy(sidePlayerFullScreen = full) } },
+            modifier = Modifier.align(Alignment.TopEnd),
+        )
+    }
+    }
     // The first-run screens, over the whole app; the tour's Library step shows the Library tab behind its card.
     `in`.melo.presentation.components.onboarding.OnboardingHost { library ->
         navController.navigateToTopLevelSafely(if (library) Screen.Library.route else Screen.Home.route)
@@ -623,6 +660,109 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     }
     }
 }
+
+/**
+ * The player in a pane at the side of a wide window: always open, the pages usable beside it.
+ * Its top-left button grows it over the pages and back; the grow is a clip edge sliding across
+ * a player already laid out at full size, so nothing reflows on the way. With nothing playing,
+ * after a moment's grace (a skip or a slow start shouldn't flash it), it says what to do.
+ */
+@Composable
+private fun SidePlayerPane(
+    playerViewModel: `in`.melo.presentation.viewmodel.PlayerViewModel,
+    navController: androidx.navigation.NavHostController,
+    windowWidth: androidx.compose.ui.unit.Dp,
+    paneWidth: androidx.compose.ui.unit.Dp,
+    fullScreenChosen: Boolean,
+    onFullScreenChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hasSong by remember {
+        playerViewModel.stablePlayerState.map { it.currentSong != null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong != null)
+    val fullScreen = fullScreenChosen && hasSong
+    androidx.activity.compose.BackHandler(enabled = fullScreen) { onFullScreenChange(false) }
+    val laneWidth = windowWidth - paneWidth
+    val reducedMotion = `in`.melo.presentation.utils.rememberReducedMotion()
+    // The pane's left edge: the lane's width beside the pages, the window's edge in full screen.
+    val edge by animateDpAsState(
+        targetValue = if (fullScreen) 0.dp else laneWidth,
+        animationSpec = `in`.melo.sharedui.theme.MeloMotion.emphasized(reducedMotion),
+        label = "SidePlayerEdge",
+    )
+    // Laid out at full size from the start of a grow to the end of a shrink.
+    val wide = fullScreen || edge < laneWidth - 0.5.dp
+    val contentWidth = if (wide) windowWidth else paneWidth
+    var showEmpty by remember { mutableStateOf(false) }
+    LaunchedEffect(hasSong) {
+        showEmpty = false
+        if (!hasSong) {
+            kotlinx.coroutines.delay(SidePlayerEmptyGraceMillis)
+            showEmpty = true
+        }
+    }
+    val divider = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val emptyBackground = MaterialTheme.colorScheme.surfaceContainerLowest
+    Box(
+        modifier
+            .fillMaxHeight()
+            .width(contentWidth)
+            .drawWithContent {
+                val left = (edge - (windowWidth - contentWidth)).toPx().coerceAtLeast(0f)
+                clipRect(left = left) { this@drawWithContent.drawContent() }
+                drawRect(
+                    divider,
+                    topLeft = androidx.compose.ui.geometry.Offset(left, 0f),
+                    size = androidx.compose.ui.geometry.Size(1.dp.toPx(), size.height),
+                )
+            }
+            // Touches in the pane stay in it, never reaching the pages under a full-screen player.
+            .pointerInput(Unit) {}
+            .background(emptyBackground)
+    ) {
+        AnimatedVisibility(
+            visible = showEmpty && !hasSong,
+            enter = fadeIn(tween(`in`.melo.sharedui.theme.MeloMotion.DecelerateMillis)),
+            exit = fadeOut(tween(`in`.melo.sharedui.theme.MeloMotion.ExitMillis)),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.material3.Icon(
+                    `in`.melo.presentation.icons.meloPainter(R.drawable.ic_melo_mark), null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.size(56.dp),
+                )
+                androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                androidx.compose.material3.Text(
+                    stringResource(R.string.docked_player_empty),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        `in`.melo.sharedui.adaptive.ProvidePaneLayout {
+            val docked = remember(fullScreen) {
+                `in`.melo.presentation.components.DockedPlayer(fullScreen) { onFullScreenChange(!fullScreen) }
+            }
+            CompositionLocalProvider(`in`.melo.presentation.components.LocalDockedPlayer provides docked) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val height = maxHeight
+                    UnifiedPlayerSheetV2(
+                        playerViewModel = playerViewModel,
+                        sheetCollapsedTargetY = with(LocalDensity.current) { height.toPx() },
+                        containerHeight = height,
+                        collapsedStateHorizontalPadding = 0.dp,
+                        navController = navController,
+                        docked = true,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** How long the side player waits with nothing playing before it says so. */
+private const val SidePlayerEmptyGraceMillis = 1500L
 
 /** How far a page has to scroll one way before the tab bar folds, or opens back out. */
 private val NavFoldScrollThreshold = 48.dp

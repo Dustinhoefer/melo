@@ -700,6 +700,11 @@
     <string name="player_canvas_source">Canvas : %1$s</string>
     <string name="settings_fold_mini_player_title">Replier dans la barre d’onglets</string>
     <string name="settings_fold_mini_player_subtitle">En faisant défiler vers le bas, la barre d’onglets se replie sur la page ouverte et le mini-lecteur vient se loger à côté</string>
+    <string name="settings_side_player_title">Lecteur à côté des pages</string>
+    <string name="settings_side_player_subtitle">Sur les grands écrans, le lecteur reste ouvert à droite pendant que vous naviguez</string>
+    <string name="player_cd_full_screen">Lecteur en plein écran</string>
+    <string name="player_cd_exit_full_screen">Afficher les pages à côté du lecteur</string>
+    <string name="docked_player_empty">Choisissez quelque chose à écouter</string>
     <string name="for_you_customize">Personnaliser Pour vous</string>
     <string name="for_you_customize_body">Choisissez les sections affichées dans Pour vous et faites-les glisser dans l’ordre de votre choix.</string>
     <string name="for_you_shown">Affichées</string>

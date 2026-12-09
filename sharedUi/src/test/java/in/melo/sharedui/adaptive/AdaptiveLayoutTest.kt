@@ -11,6 +11,7 @@ package `in`.melo.sharedui.adaptive
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -74,6 +75,24 @@ class AdaptiveLayoutTest {
         assertFalse(windowLayoutOf(841.dp, 840.dp, null, Posture.Flat).isTabletop)
         // The Fold's inner screen is wider than any phone: medium, not compact.
         assertEquals(WidthClass.Medium, windowLayoutOf(673.dp, 841.dp).widthClass)
+    }
+
+    @Test
+    fun theSidePlayerTakesFortyPercentWithinItsLimits() {
+        // The Pad on its side: 40% of 1164 dp, the pages keep 698 dp.
+        assertEquals(1164.dp * 0.4f, sidePaneWidth(windowLayoutOf(1164.dp, 777.dp)))
+        // A big desktop window stops at the widest pane.
+        assertEquals(SidePaneMaxWidth, sidePaneWidth(windowLayoutOf(1920.dp, 1080.dp)))
+        // Just expanded: the narrowest pane, as long as the pages keep their room.
+        assertEquals(SidePaneMinWidth, sidePaneWidth(windowLayoutOf(840.dp, 700.dp)))
+    }
+
+    @Test
+    fun noSidePlayerOnPhonesPortraitTabletsOrShortWindows() {
+        assertNull(sidePaneWidth(windowLayoutOf(411.dp, 891.dp)))
+        assertNull(sidePaneWidth(windowLayoutOf(777.dp, 1164.dp)))
+        // A phone on its side is wide enough but far too short.
+        assertNull(sidePaneWidth(windowLayoutOf(891.dp, 411.dp)))
     }
 
     @Test

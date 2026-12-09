@@ -705,6 +705,11 @@
     <string name="player_canvas_source">Canvas: %1$s</string>
     <string name="settings_fold_mini_player_title">Recolher na barra de abas</string>
     <string name="settings_fold_mini_player_subtitle">Ao rolar para baixo, a barra de abas se recolhe para a página em que você está e o miniplayer se encaixa ao lado</string>
+    <string name="settings_side_player_title">Player ao lado das páginas</string>
+    <string name="settings_side_player_subtitle">Em telas largas, o player fica aberto à direita enquanto você navega</string>
+    <string name="player_cd_full_screen">Player em tela cheia</string>
+    <string name="player_cd_exit_full_screen">Mostrar páginas ao lado do player</string>
+    <string name="docked_player_empty">Escolha algo para tocar</string>
     <string name="for_you_customize">Personalizar Para você</string>
     <string name="for_you_customize_body">Escolha as seções que o Para você mostra e arraste-as na ordem que preferir.</string>
     <string name="for_you_shown">Visíveis</string>

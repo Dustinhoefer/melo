@@ -54,6 +54,25 @@ fun shelfPageWidth(available: Dp, gap: Dp, peek: Dp): Dp {
     return ((room - gap * (pages - 1)) / pages).coerceAtLeast(160.dp)
 }
 
+/** The side player's share of a wide window, before [SidePaneMinWidth] and [SidePaneMaxWidth]. */
+const val SidePaneShare = 0.4f
+val SidePaneMinWidth = 360.dp
+val SidePaneMaxWidth = 520.dp
+
+/** The narrowest the pages may get beside the side player. */
+val PagesLaneMinWidth = 440.dp
+
+/**
+ * How wide the side player is in [layout], or null where it doesn't fit: the player keeps a
+ * phone's width or a little more, and the pages beside it never get narrower than a phone.
+ * Only an expanded window gets one; a phone on its side is too short for it.
+ */
+fun sidePaneWidth(layout: WindowLayout): Dp? {
+    if (layout.widthClass != WidthClass.Expanded || layout.isShortAndWide) return null
+    val pane = (layout.width * SidePaneShare).coerceIn(SidePaneMinWidth, SidePaneMaxWidth)
+    return pane.takeIf { layout.width - pane >= PagesLaneMinWidth }
+}
+
 /** Fills the width up to [max], then stays centred at [max]. */
 fun Modifier.readableWidth(max: Dp): Modifier =
     fillMaxWidth().wrapContentWidth().widthIn(max = max).fillMaxWidth()

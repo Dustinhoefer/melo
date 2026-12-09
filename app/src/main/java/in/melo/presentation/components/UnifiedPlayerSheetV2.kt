@@ -131,6 +131,11 @@ fun UnifiedPlayerSheetV2(
     collapsedExtraEndPx: () -> Float = { 0f },
     /** How far the collapsed sheet still has to travel to [sheetCollapsedTargetY], read at layout. */
     collapsedExtraYPx: () -> Float = { 0f },
+    /**
+     * In the side pane of a wide window: always open, with no mini player, no drag and no back
+     * to collapse. Its open state is its own, so the pages beside it aren't blurred or covered.
+     */
+    docked: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -167,7 +172,8 @@ fun UnifiedPlayerSheetV2(
     val currentQueueSourceName = playerUiSheetSlice.currentQueueSourceName
     val preparingSongId = playerUiSheetSlice.preparingSongId
 
-    val currentSheetContentState by playerViewModel.sheetState.collectAsStateWithLifecycle()
+    val sharedSheetState by playerViewModel.sheetState.collectAsStateWithLifecycle()
+    val currentSheetContentState = if (docked) PlayerSheetState.EXPANDED else sharedSheetState
     val predictiveBackCollapseProgress by playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
     val predictiveBackSwipeEdge by playerViewModel.predictiveBackSwipeEdge.collectAsStateWithLifecycle()
     val prewarmFullPlayer = rememberPrewarmFullPlayer(infrequentPlayerState.currentSong?.id)
@@ -206,7 +212,9 @@ fun UnifiedPlayerSheetV2(
         derivedStateOf { infrequentPlayerState.currentSong != null }
     }
 
-    val playerContentExpansionFraction = playerViewModel.playerContentExpansionFraction
+    val dockedExpansionFraction = remember { Animatable(1f) }
+    val playerContentExpansionFraction =
+        if (docked) dockedExpansionFraction else playerViewModel.playerContentExpansionFraction
     val isPlayerFullyExpanded by remember(playerContentExpansionFraction, currentSheetContentState) {
         derivedStateOf {
             playerContentExpansionFraction.value >= 0.99f &&
@@ -234,14 +242,16 @@ fun UnifiedPlayerSheetV2(
         currentSheetTranslationY,
         playerContentExpansionFraction,
         sheetAnimationMutex,
-        sheetAnimationSpec
+        sheetAnimationSpec,
+        docked,
     ) {
         SheetMotionController(
             translationY = currentSheetTranslationY,
             expansionFraction = playerContentExpansionFraction,
             mutex = sheetAnimationMutex,
             defaultAnimationSpec = sheetAnimationSpec,
-            expandedY = sheetExpandedTargetY
+            expandedY = sheetExpandedTargetY,
+            pinnedOpen = docked,
         )
     }
 
@@ -426,7 +436,7 @@ fun UnifiedPlayerSheetV2(
     )
 
     PlayerSheetPredictiveBackHandler(
-        enabled = canHandlePlayerBack,
+        enabled = canHandlePlayerBack && !docked,
         playerViewModel = playerViewModel,
         sheetCollapsedTargetY = sheetCollapsedTargetY,
         sheetExpandedTargetY = sheetExpandedTargetY,
@@ -692,11 +702,12 @@ fun UnifiedPlayerSheetV2(
                                 handler = miniDismissGestureHandler
                             )
                             .playerSheetVerticalDragGesture(
-                                enabled = sheetInteractionState.canDragSheet,
+                                enabled = sheetInteractionState.canDragSheet && !docked,
                                 handler = sheetInteractionState.sheetVerticalDragGestureHandler
                             )
                             .clickable(
-                                enabled = tapBackgroundClosesPlayer || currentSheetContentState == PlayerSheetState.COLLAPSED,
+                                enabled = !docked &&
+                                    (tapBackgroundClosesPlayer || currentSheetContentState == PlayerSheetState.COLLAPSED),
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {

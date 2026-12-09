@@ -1,6 +1,6 @@
 # Melo on big screens: the plan
 
-Status: Phases 0 and 1 are committed. Phase 2 is built and checked on the Pad (not yet committed). The rest is a plan.
+Status: Phases 0 to 2 are committed. Phase 3 is built and checked on the Pad (not yet committed). The rest is a plan.
 Test device: Xiaomi Pad 7. That's 777 dp wide in portrait and 1164 x 777 dp in landscape (sw777).
 
 ## 1. Where we are
@@ -200,8 +200,8 @@ Screenshots come from `.shots/pad.sh` at each step.
 |---|---|---|
 | **0** (done) | adaptive grids, capped covers, play row and Settings caps | tablet pages look right |
 | **1: Foundations** (done) | sharedUi `WindowLayout`, tokens, `readableWidth`, `AdaptiveGrid`, `MeloMotion`; migrate the config reads and `isLandscape`; `configChanges`; first sharedUi tests | smooth rotation, correct split-screen; otherwise nothing changes |
-| **2: Medium polish** (built) | square cover on tall portrait; lyrics at reading width; foldables (fold reading, tabletop player, Fold inner screen); keyboard and right-click | Pad portrait and foldables feel designed |
-| **3: Docked player** | `PlayerPresentation.Docked`, `PaneScaffold`, queue and lyrics in the pane, Nothing-playing, full-screen grow, Split/Classic setting, predictive back | the tablet landmark feature |
+| **2: Medium polish** (done) | square cover on tall portrait; lyrics at reading width; foldables (fold reading, tabletop player, Fold inner screen); keyboard and right-click | Pad portrait and foldables feel designed |
+| **3: Docked player** (built) | `PlayerPresentation.Docked`, `PaneScaffold`, queue and lyrics in the pane, Nothing-playing, full-screen grow, Split/Classic setting, predictive back | the tablet landmark feature |
 | **4: Two-pane pages** | Settings list-detail, Library list-detail, book posture across the hinge | uses 1280 dp+ and foldables |
 | **5: Motion polish** | shared-element cover flight, `animateBounds` reflow, crossfade between classes | everything glides |
 
@@ -224,6 +224,16 @@ Each phase builds and ships on its own, and phone layouts must stay identical af
 - Mouse: a right-click opens the same menu as a long-press (`Modifier.secondaryClick`, used by `longPressMenuClickable`). Hover relies on the existing ripple.
 - Dropped: the queue peek under the tall player (no room once the cover is square), and capping the tab bar and mini player at 440 dp.
 - Checked on the Pad in portrait, a simulated Fold inner screen (1812x2176 at 420 dpi) and a simulated phone (1080x2400 at 420 dpi, unchanged). Tabletop is checked on the Pad with a pretend fold: `adb shell am start -n in.melo/.MainActivity --ez in.melo.debug.FAKE_FOLD true` (false turns it off; a real fold always wins). That test found a crash: the cover carousel threw when the sheet was still low on screen and the cover got only a few pixels. The tabletop halves are now sized from the fold alone, and the carousel no longer throws when it is narrower than its smallest item.
+
+**What Phase 3 did, and what it left for later:**
+- On an expanded window that isn't short (`sidePaneWidth`: 40% of the window, 360 to 520 dp, pages keep at least 440 dp), `MeloMain` puts the pages and tab bar in a lane on the left and the player in a pane on the right. Each is measured on its own (`ProvidePaneLayout`), so the pane lays out as a phone-shaped player and the pages get the lane's column counts.
+- The pane is the same `UnifiedPlayerSheetV2` with `docked = true`: its own open state pinned at 1 (`SheetMotionController.pinnedOpen`), no drag, no back, no tap to close, no mini player. The shared sheet stays closed while docked, so the pages are never blurred and turning back to portrait shows the mini player.
+- The collapse button becomes full screen and back (`LocalDockedPlayer`). The grow is a clip edge sliding over a player laid out at full size; Back also returns to split. The choice is kept in `sidePlayerFullScreen`.
+- Queue, song menu and lyrics open inside the pane, so the pages stay usable beside them.
+- With nothing playing the pane shows the app mark and "Pick something to play" after 1.5 s.
+- Settings > Navigation bar > "Player beside pages" (on by default), shown only on screens at least 600 dp at their smallest.
+- Speed Dial: wider than a phone but not wide (Pad portrait, the lane beside the side player), a page takes whichever rows and columns give the biggest tiles that all fit (`dialGrid`), so 12 tiles beside the side player are 4 by 3 rather than a cut-off 3 by 4. Phones keep their layout.
+- Left for later: the queue and lyrics as a tabbed lower half of the pane, the crossfade when crossing into and out of docked, the cover flying into the pane, and predictive back on the full-screen pane.
 
 ## 9. Risks
 

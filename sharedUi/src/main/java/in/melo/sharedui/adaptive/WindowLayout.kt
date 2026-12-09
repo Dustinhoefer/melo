@@ -137,6 +137,22 @@ fun ProvideWindowLayout(fakeTabletop: Boolean = false, content: @Composable () -
     }
 }
 
+/**
+ * Measures one part of the window, such as the pages beside the side player, and provides it
+ * as [currentWindowLayout] to [content], so what's inside lays out for the room it really has.
+ * The fold and posture carry over from the window; the fold stays in window coordinates.
+ */
+@Composable
+fun ProvidePaneLayout(content: @Composable () -> Unit) {
+    val window = LocalWindowLayout.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val layout = remember(maxWidth, maxHeight, window) {
+            windowLayoutOf(maxWidth, maxHeight, window?.hinge, window?.posture ?: Posture.Flat)
+        }
+        CompositionLocalProvider(LocalWindowLayout provides layout, content = content)
+    }
+}
+
 /** The fold across this activity's window, if the device has one, kept up to date as it moves. */
 @Composable
 private fun rememberFold(): State<FoldingFeature?> {

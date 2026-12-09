@@ -705,6 +705,11 @@
     <string name="player_canvas_source">Canvas: %1$s</string>
     <string name="settings_fold_mini_player_title">Plegar en la barra de pestañas</string>
     <string name="settings_fold_mini_player_subtitle">Al desplazarte hacia abajo, la barra de pestañas se pliega a la página en la que estás y el minirreproductor se acopla a su lado</string>
+    <string name="settings_side_player_title">Reproductor junto a las páginas</string>
+    <string name="settings_side_player_subtitle">En pantallas anchas, el reproductor sigue abierto a la derecha mientras navegas</string>
+    <string name="player_cd_full_screen">Reproductor a pantalla completa</string>
+    <string name="player_cd_exit_full_screen">Mostrar páginas junto al reproductor</string>
+    <string name="docked_player_empty">Elige algo para reproducir</string>
     <string name="for_you_customize">Personalizar Para ti</string>
     <string name="for_you_customize_body">Elige las secciones que muestra Para ti y arrástralas al orden que prefieras.</string>
     <string name="for_you_shown">Visibles</string>

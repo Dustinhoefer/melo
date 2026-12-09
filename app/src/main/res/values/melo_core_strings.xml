@@ -698,6 +698,11 @@
     <string name="player_canvas_source">Canvas: %1$s</string>
     <string name="settings_fold_mini_player_title">Fold into the tab bar</string>
     <string name="settings_fold_mini_player_subtitle">Scrolling down folds the tab bar to the page you’re on and docks the mini player beside it</string>
+    <string name="settings_side_player_title">Player beside pages</string>
+    <string name="settings_side_player_subtitle">On wide screens the player stays open on the right while you browse</string>
+    <string name="player_cd_full_screen">Full-screen player</string>
+    <string name="player_cd_exit_full_screen">Show pages beside the player</string>
+    <string name="docked_player_empty">Pick something to play</string>
     <string name="for_you_customize">Customize For You</string>
     <string name="for_you_customize_body">Choose the sections For You shows and drag them into the order you like.</string>
     <string name="for_you_shown">Shown</string>

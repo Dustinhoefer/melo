@@ -62,6 +62,10 @@ data class AppSettings(
     val navBarCompact: Boolean = false,
     /** Scrolling a page down folds the tab bar to its current tab and docks the mini player beside it. */
     val foldMiniPlayer: Boolean = true,
+    /** On a wide window the player stays open in a pane beside the pages, with no mini player. */
+    val sidePlayer: Boolean = true,
+    /** The side player was grown over the pages, last time it was open. */
+    val sidePlayerFullScreen: Boolean = false,
     val immersiveLyrics: Boolean = true,
     val immersiveLyricsTimeoutMs: Long = 4000L,
     /** The third-party lyrics services left on, by key, comma-separated. See [lyricsProviderList]. */
@@ -233,6 +237,7 @@ data class AppSettings(
         .put("showQualityInLists", showQualityInLists).put("collagePattern", collagePattern)
         .put("collageAutoRotate", collageAutoRotate).put("navBarStyle", navBarStyle).put("navBarCompact", navBarCompact)
         .put("foldMiniPlayer", foldMiniPlayer)
+        .put("sidePlayer", sidePlayer).put("sidePlayerFullScreen", sidePlayerFullScreen)
         .put("immersiveLyrics", immersiveLyrics)
         .put("immersiveLyricsTimeoutMs", immersiveLyricsTimeoutMs).put("lyricsProviders", lyricsProviders)
         .put("defaultTab", defaultTab)
@@ -355,6 +360,8 @@ data class AppSettings(
                 navBarStyle = json.optString("navBarStyle", d.navBarStyle),
                 navBarCompact = json.optBoolean("navBarCompact", d.navBarCompact),
                 foldMiniPlayer = json.optBoolean("foldMiniPlayer", d.foldMiniPlayer),
+                sidePlayer = json.optBoolean("sidePlayer", d.sidePlayer),
+                sidePlayerFullScreen = json.optBoolean("sidePlayerFullScreen", d.sidePlayerFullScreen),
                 immersiveLyrics = json.optBoolean("immersiveLyrics", d.immersiveLyrics),
                 immersiveLyricsTimeoutMs = json.optLong("immersiveLyricsTimeoutMs", d.immersiveLyricsTimeoutMs),
                 // Before there were several providers, one switch turned LRCLIB off; keep that choice as "none".

@@ -597,6 +597,14 @@ fun FullPlayerContent(
         )
     }
 
+    // The collapse button, or in the side pane the button that grows the player over the pages and back.
+    val dockedPlayer = `in`.melo.presentation.components.LocalDockedPlayer.current
+    val collapseButton = when {
+        dockedPlayer == null -> R.drawable.rounded_keyboard_arrow_down_24 to R.string.player_cd_collapse
+        dockedPlayer.fullScreen -> R.drawable.rounded_fullscreen_exit_24 to R.string.player_cd_exit_full_screen
+        else -> R.drawable.rounded_fullscreen_24 to R.string.player_cd_full_screen
+    }
+
     // Landscape has no top bar: its buttons sit on the cover's top corners instead, white on a
     // shaded glass so they read on any sleeve. The queue already has its button by the title.
     val coverChromeVeil = Color.Black.copy(alpha = 0.28f)
@@ -611,8 +619,8 @@ fun FullPlayerContent(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = meloPainter(R.drawable.rounded_keyboard_arrow_down_24),
-                contentDescription = stringResource(R.string.player_cd_collapse),
+                painter = meloPainter(collapseButton.first),
+                contentDescription = stringResource(collapseButton.second),
                 tint = Color.White
             )
         }
@@ -778,8 +786,8 @@ fun FullPlayerContent(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    painter = meloPainter(R.drawable.rounded_keyboard_arrow_down_24),
-                                    contentDescription = stringResource(R.string.player_cd_collapse),
+                                    painter = meloPainter(collapseButton.first),
+                                    contentDescription = stringResource(collapseButton.second),
                                     tint = chromeContent
                                 )
                             }

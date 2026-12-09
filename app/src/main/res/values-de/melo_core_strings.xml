@@ -702,6 +702,11 @@
     <string name="player_canvas_source">Canvas: %1$s</string>
     <string name="settings_fold_mini_player_title">In die Tab-Leiste einklappen</string>
     <string name="settings_fold_mini_player_subtitle">Beim Herunterscrollen klappt die Tab-Leiste auf die aktuelle Seite zusammen und der Mini-Player dockt daneben an</string>
+    <string name="settings_side_player_title">Player neben den Seiten</string>
+    <string name="settings_side_player_subtitle">Auf breiten Bildschirmen bleibt der Player rechts geöffnet, während du stöberst</string>
+    <string name="player_cd_full_screen">Player im Vollbild</string>
+    <string name="player_cd_exit_full_screen">Seiten neben dem Player zeigen</string>
+    <string name="docked_player_empty">Wähle etwas zum Abspielen</string>
     <string name="for_you_customize">Für dich anpassen</string>
     <string name="for_you_customize_body">Wähle die Bereiche, die „Für dich“ zeigt, und ziehe sie in die gewünschte Reihenfolge.</string>
     <string name="for_you_shown">Angezeigt</string>
