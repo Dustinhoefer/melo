@@ -390,10 +390,11 @@ internal fun HomeSpeedDial(
         // them, centred, with the dots right under the grid. The page's room leaves the mini
         // player's place whether or not a song is on, so a song starting never reshapes the tiles.
         val fillsPage = pageHeight != null
-        // Wider than a phone but not wide (a tablet held upright, the pages beside the side
-        // player), the page takes whichever rows and columns give the biggest tiles that all fit.
-        val fitToRoom = !wide && `in`.melo.sharedui.adaptive.currentWindowLayout.widthClass !=
-            `in`.melo.sharedui.adaptive.WidthClass.Compact
+        // Wider than a phone and not short (a tablet either way up, the pages beside the side
+        // player, a desktop window), the page takes whichever rows and columns give the biggest
+        // tiles that all fit. A phone keeps its three columns, and on its side its one or two rows.
+        val dialWindow = `in`.melo.sharedui.adaptive.currentWindowLayout
+        val fitToRoom = dialWindow.widthClass != `in`.melo.sharedui.adaptive.WidthClass.Compact && !dialWindow.isShortAndWide
         if (loading || slots.isNotEmpty()) BoxWithConstraints(
             Modifier.fillMaxWidth().then(if (fillsPage) Modifier.weight(1f) else Modifier),
         ) {
