@@ -605,6 +605,16 @@
     <string name="pipeline_bluetooth_codec">Codec Bluetooth</string>
     <string name="addons_drag">Trascina per riordinare</string>
     <string name="addons_jiosaavn_subtitle">Integrato. Cerca anche su JioSaavn e riproduce il suo AAC a 320 kbps quando nessun componente aggiuntivo ha un brano. A volte la corrispondenza può essere un’altra registrazione.</string>
+    <string name="addons_muzo_subtitle">Integrato. FLAC lossless da Muzo Data, con la tua chiave API gratuita. Tocca per aggiungerla.</string>
+    <string name="addons_muzo_key_title">Chiave API di Muzo Data</string>
+    <string name="addons_muzo_key_message">Crea una chiave gratuita nella console di Muzo Data e incollala qui. Melo configura l\’estensione per te. La chiave resta su questo dispositivo e le ricerche contano sulla sua quota giornaliera.</string>
+    <string name="addons_muzo_get_key">Ottieni una chiave gratuita</string>
+    <string name="addons_muzo_key_invalid">Una chiave Muzo inizia con muzo_. Copia la chiave intera dalla console.</string>
+    <string name="addons_muzo_key_rejected">Muzo Data ha rifiutato questa chiave</string>
+    <string name="addons_muzo_quota">Funziona · %1$d ricerche su %2$d rimaste oggi</string>
+    <string name="addons_muzo_change_key">Cambia chiave API</string>
+    <string name="addons_muzo_remove_key">Rimuovi chiave API</string>
+    <string name="addons_muzo_remove_key_message">Muzo smette di cercare e riprodurre finché non aggiungi di nuovo una chiave.</string>
     <string name="audiobooks_title">Audiolibri</string>
     <string name="audiobooks_entry_subtitle">Libri gratuiti di pubblico dominio, letti dai volontari di LibriVox</string>
     <string name="audiobooks_search_hint">Cerca libri e autori</string>

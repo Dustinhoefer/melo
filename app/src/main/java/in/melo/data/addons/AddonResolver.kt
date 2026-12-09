@@ -14,6 +14,7 @@ import android.media.AudioManager
 import android.util.Log
 import `in`.melo.data.jiosaavn.JioSaavn
 import `in`.melo.data.librivox.LibriVox
+import `in`.melo.data.muzo.Muzo
 import `in`.melo.data.preferences.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -107,7 +108,10 @@ object AddonResolver {
 
     private lateinit var app: Context
 
-    fun init(context: Context) { if (!::app.isInitialized) app = context.applicationContext }
+    fun init(context: Context) {
+        if (!::app.isInitialized) app = context.applicationContext
+        Muzo.init(app)
+    }
 
     private val store get() = AddonStore.get(app)
 
@@ -116,7 +120,7 @@ object AddonResolver {
      * a lossless-capable output, only while one is connected.
      */
     fun playbackAddons(): List<AddonConfig> {
-        val all = store.enabled()
+        val all = enabledAddons()
         if (all.none { it.needsLosslessOutput }) return all
         val lossless = losslessOutputConnected()
         return all.filter { !it.needsLosslessOutput || lossless }
@@ -128,7 +132,13 @@ object AddonResolver {
      * a lossless-capable output connected: excluding those add-ons here made a FLAC add-on
      * silently fall back to a lossy YouTube Music file on Bluetooth or speaker output.
      */
-    fun downloadAddons(): List<AddonConfig> = store.enabled().filter { it.allowDownloads }
+    fun downloadAddons(): List<AddonConfig> = enabledAddons().filter { it.allowDownloads }
+
+    /** The listener's enabled add-ons, best first, then Muzo when it has a key and is switched on. */
+    private fun enabledAddons(): List<AddonConfig> = store.enabled() + listOfNotNull(Muzo.config())
+
+    /** Whether any source besides YouTube Music could be asked for a track right now. */
+    fun anySource(): Boolean = ::app.isInitialized && (playbackAddons().isNotEmpty() || jioSaavnOn())
 
     /** Whether the listener has JioSaavn switched on as a built-in source. */
     fun jioSaavnOn(): Boolean = ::app.isInitialized && SettingsStore.get(app).settings.value.jioSaavn
@@ -316,6 +326,7 @@ object AddonResolver {
     suspend fun streamRow(addonId: String, trackId: String, forDownload: Boolean = false): ResolvedStream? {
         val config = when (addonId) {
             JioSaavn.ID -> JioSaavn.config
+            Muzo.ID -> Muzo.config()
             LibriVox.ID -> LibriVox.config
             else -> store.find(addonId)
         } ?: return null
@@ -324,9 +335,9 @@ object AddonResolver {
         return open(config, row, target = null, slack = 0, fileOnly = forDownload)
     }
 
-    /** Every enabled add-on's rows for [query], in the listener's order of add-ons, then JioSaavn's. */
+    /** Every enabled add-on's rows for [query], in the listener's order of add-ons, then Muzo's and JioSaavn's. */
     suspend fun search(query: String): List<Pair<AddonConfig, AddonTrack>> = coroutineScope {
-        (store.enabled() + listOfNotNull(JioSaavn.config.takeIf { jioSaavnOn() })).map { config ->
+        (enabledAddons() + listOfNotNull(JioSaavn.config.takeIf { jioSaavnOn() })).map { config ->
             async {
                 attempt(config) { searchIn(config, query) }
                     .orEmpty().filterNot { it.id.isBlank() || it.title.isBlank() }.map { config to it }

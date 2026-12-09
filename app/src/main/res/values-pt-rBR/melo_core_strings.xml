@@ -605,6 +605,16 @@
     <string name="pipeline_bluetooth_codec">Codec Bluetooth</string>
     <string name="addons_drag">Arraste para reordenar</string>
     <string name="addons_jiosaavn_subtitle">Integrado. Também pesquisa no JioSaavn e toca o AAC de 320 kbps dele quando nenhum complemento tem uma faixa. Às vezes a correspondência pode ser outra gravação.</string>
+    <string name="addons_muzo_subtitle">Integrado. FLAC sem perdas do Muzo Data, com sua própria chave de API gratuita. Toque para adicioná-la.</string>
+    <string name="addons_muzo_key_title">Chave de API do Muzo Data</string>
+    <string name="addons_muzo_key_message">Crie uma chave gratuita no console do Muzo Data e cole aqui. O Melo configura o complemento para você. A chave fica neste dispositivo e as buscas contam na cota diária dela.</string>
+    <string name="addons_muzo_get_key">Obter uma chave gratuita</string>
+    <string name="addons_muzo_key_invalid">Uma chave Muzo começa com muzo_. Copie a chave inteira do console.</string>
+    <string name="addons_muzo_key_rejected">O Muzo Data recusou esta chave</string>
+    <string name="addons_muzo_quota">Funcionando · %1$d de %2$d buscas restantes hoje</string>
+    <string name="addons_muzo_change_key">Trocar chave de API</string>
+    <string name="addons_muzo_remove_key">Remover chave de API</string>
+    <string name="addons_muzo_remove_key_message">O Muzo para de buscar e tocar até você adicionar uma chave de novo.</string>
     <string name="audiobooks_title">Audiolivros</string>
     <string name="audiobooks_entry_subtitle">Livros gratuitos em domínio público, lidos por voluntários do LibriVox</string>
     <string name="audiobooks_search_hint">Pesquisar livros e autores</string>

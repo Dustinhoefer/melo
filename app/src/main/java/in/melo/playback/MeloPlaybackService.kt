@@ -281,6 +281,21 @@ class MeloPlaybackService : MediaLibraryService() {
         behavior = PlaybackBehavior(this, player).also { it.start() }
         discord = DiscordPresence(this, player, effectsScope).also { it.start() }
         scrobbling = Scrobbling(this, player, effectsScope).also { it.start() }
+        // A Spotify track's YouTube match is known only once it plays, so READY is listened to as well.
+        // A skip or a track running into the next keeps playing throughout: the transition is heard too.
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                if (player.isPlaying) `in`.melo.data.muzo.MuzoCatalogue.played(this@MeloPlaybackService, mediaItem?.mediaId)
+            }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) `in`.melo.data.muzo.MuzoCatalogue.played(this@MeloPlaybackService, player.currentMediaItem?.mediaId)
+            }
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == androidx.media3.common.Player.STATE_READY && player.isPlaying) {
+                    `in`.melo.data.muzo.MuzoCatalogue.played(this@MeloPlaybackService, player.currentMediaItem?.mediaId)
+                }
+            }
+        })
         upgrader = LosslessUpgrader(
             this, player, effectsScope,
             audioFormat = { this.player?.audioFormat },

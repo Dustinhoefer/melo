@@ -599,6 +599,16 @@
     <string name="pipeline_exact_unknown">Not known until the track plays</string>
     <string name="pipeline_mixer_note">Android’s mixer may still resample after Melo.</string>
     <string name="addons_jiosaavn_subtitle">Built in. Searches JioSaavn too, and plays its 320 kbps AAC when no add-on has a track. A match can now and then be a different recording.</string>
+    <string name="addons_muzo_subtitle">Built in. Lossless FLAC from Muzo Data, with your own free API key. Tap to add it.</string>
+    <string name="addons_muzo_key_title">Muzo Data API key</string>
+    <string name="addons_muzo_key_message">Create a free key in the Muzo Data console and paste it here. Melo sets up the add-on for you. The key stays on this device, and searches count against its daily quota.</string>
+    <string name="addons_muzo_get_key">Get a free key</string>
+    <string name="addons_muzo_key_invalid">A Muzo key starts with muzo_. Copy the whole key from the console.</string>
+    <string name="addons_muzo_key_rejected">Muzo Data rejected this key</string>
+    <string name="addons_muzo_quota">Working · %1$d of %2$d searches left today</string>
+    <string name="addons_muzo_change_key">Change API key</string>
+    <string name="addons_muzo_remove_key">Remove API key</string>
+    <string name="addons_muzo_remove_key_message">Muzo stops searching and playing until you add a key again.</string>
     <string name="audiobooks_title">Audiobooks</string>
     <string name="audiobooks_entry_subtitle">Free public-domain books, read by LibriVox volunteers</string>
     <string name="audiobooks_search_hint">Search books and authors</string>

@@ -844,8 +844,8 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         if (mutableGuest.value) installLibrary(emptyLibrary(), false)
         `in`.melo.data.addons.AddonResolver.init(app)
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(`in`.melo.data.addons.AddonStore.get(app).addons, ui.settings) { list, s ->
-                list.any { addon -> addon.enabled } || s.jioSaavn
+            kotlinx.coroutines.flow.combine(`in`.melo.data.addons.AddonStore.get(app).addons, ui.settings, `in`.melo.data.muzo.Muzo.settings) { list, s, muzo ->
+                list.any { addon -> addon.enabled } || s.jioSaavn || muzo.active
             }.collect { on -> mutableDiscovery.update { it.copy(addonsEnabled = on) } }
         }
         viewModelScope.launch {

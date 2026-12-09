@@ -159,8 +159,9 @@ internal class YouTubeDataSource private constructor(private val context: Contex
         pinnedLength = cachedFileLength(cacheKey)
         position = dataSpec.position
         requestEnd = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.position + dataSpec.length else UNSET
-        openThroughInnerTubeX(dataSpec, trackId, videoId, ceiling)?.let { return it }
-        return openThroughNewPipe(dataSpec, trackId, videoId, ceiling)
+        val length = openThroughInnerTubeX(dataSpec, trackId, videoId, ceiling) ?: openThroughNewPipe(dataSpec, trackId, videoId, ceiling)
+        `in`.melo.data.youtube.YouTubeBlock.cleared()
+        return length
     }
 
     /**
