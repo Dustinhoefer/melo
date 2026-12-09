@@ -200,6 +200,7 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
     fun addToQueue(tracks: List<Music>) { controller?.let { player ->
         val valid = tracks.filter(Music::isPlayableTrack)
         if (valid.isEmpty()) return
+        if (`in`.melo.together.Together.queueFromListener(valid, playNext = false)) return
         if (player.mediaItemCount == 0) { play(valid, 0); return }
         val position = player.currentMediaItemIndex + 1 + userQueue(player).size
         player.addMediaItems(position, valid.map { mediaItem(it, queued = true) })
@@ -209,6 +210,7 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
     fun playNext(tracks: List<Music>) { controller?.let { player ->
         val valid = tracks.filter(Music::isPlayableTrack)
         if (valid.isEmpty()) return
+        if (`in`.melo.together.Together.queueFromListener(valid, playNext = true)) return
         if (player.mediaItemCount == 0) { play(valid, 0); return }
         player.addMediaItems(player.currentMediaItemIndex + 1, valid.map { mediaItem(it, queued = true) })
         queueChanged = true; update(player)
@@ -758,8 +760,8 @@ internal fun seedLastQueueIfEmpty(context: Context, player: Player): Boolean {
     return true
 }
 
-/** One track as the player plays it, for a car adding to the queue. */
-internal fun playableItem(context: Context, track: Music): MediaItem = mediaItem(track, true, currentCeiling(context))
+/** One track as the player plays it, for a car (or a room) adding to the queue. */
+internal fun playableItem(context: Context, track: Music, queued: Boolean = true): MediaItem = mediaItem(track, queued, currentCeiling(context))
 
 private fun currentCeiling(context: Context): Long? = `in`.melo.data.AudioQuality.current(
     context, `in`.melo.data.preferences.SettingsStore.get(context).settings.value,

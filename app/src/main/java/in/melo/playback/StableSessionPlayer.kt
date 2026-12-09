@@ -86,6 +86,19 @@ internal class StableSessionPlayer(
         invalidateState()
     }
 
+    /**
+     * Asked before a controller's command reaches the deck; false refuses it. A room's listener
+     * follows its host, so their own seeks and queue changes are refused here. Writes made to
+     * [current] directly are not asked: that is how the room's state reaches the deck.
+     */
+    fun interface CommandGate {
+        fun allows(command: Int, playWhenReady: Boolean): Boolean
+    }
+
+    @Volatile var gate: CommandGate? = null
+
+    private fun allowed(command: Int, playWhenReady: Boolean = false) = gate?.allows(command, playWhenReady) != false
+
     /** The deck the session is on right now. */
     val current: Player get() = delegate
 
@@ -161,6 +174,7 @@ internal class StableSessionPlayer(
     private fun done(): ListenableFuture<*> = Futures.immediateVoidFuture()
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_PLAY_PAUSE, playWhenReady)) return done()
         // play()/pause(), not the playWhenReady setter: SessionPlayer gives
         // play() a party-deferral and Cast path of its own.
         if (playWhenReady) delegate.play() else delegate.pause()
@@ -188,16 +202,19 @@ internal class StableSessionPlayer(
     }
 
     override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_SET_REPEAT_MODE)) return done()
         delegate.repeatMode = repeatMode
         return done()
     }
 
     override fun handleSetShuffleModeEnabled(enabled: Boolean): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_SET_SHUFFLE_MODE)) return done()
         delegate.shuffleModeEnabled = enabled
         return done()
     }
 
     override fun handleSetPlaybackParameters(parameters: PlaybackParameters): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_SET_SPEED_AND_PITCH)) return done()
         delegate.playbackParameters = parameters
         return done()
     }
@@ -278,6 +295,7 @@ internal class StableSessionPlayer(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_SET_MEDIA_ITEM)) return done()
         // SimpleBasePlayer passes C.INDEX_UNSET for setMediaItems(items,
         // resetPosition = true). Handed to ExoPlayer as an index, that means
         // "keep the current index and position" — the opposite — and throws
@@ -291,11 +309,13 @@ internal class StableSessionPlayer(
     }
 
     override fun handleAddMediaItems(index: Int, mediaItems: List<MediaItem>): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return done()
         delegate.addMediaItems(index, mediaItems)
         return done()
     }
 
     override fun handleMoveMediaItems(fromIndex: Int, toIndex: Int, newIndex: Int): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return done()
         delegate.moveMediaItems(fromIndex, toIndex, newIndex)
         return done()
     }
@@ -305,11 +325,13 @@ internal class StableSessionPlayer(
         toIndex: Int,
         mediaItems: List<MediaItem>,
     ): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return done()
         delegate.replaceMediaItems(fromIndex, toIndex, mediaItems)
         return done()
     }
 
     override fun handleRemoveMediaItems(fromIndex: Int, toIndex: Int): ListenableFuture<*> {
+        if (!allowed(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return done()
         delegate.removeMediaItems(fromIndex, toIndex)
         return done()
     }
@@ -327,6 +349,7 @@ internal class StableSessionPlayer(
         positionMs: Long,
         seekCommand: Int,
     ): ListenableFuture<*> {
+        if (!allowed(seekCommand)) return done()
         val d = delegate
         when (seekCommand) {
             Player.COMMAND_SEEK_TO_NEXT -> d.seekToNext()

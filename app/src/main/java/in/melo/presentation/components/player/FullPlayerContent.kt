@@ -800,6 +800,21 @@ fun FullPlayerContent(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // Melo Together: listening in a room shows here, a tap away from the room.
+                            val togetherRoom by `in`.melo.together.Together.state.collectAsStateWithLifecycle()
+                            if (togetherRoom.inRoom) Box(
+                                modifier = Modifier
+                                    .size(height = 42.dp, width = 50.dp)
+                                    .playerDockGlass(CircleShape, chromeDark, veil = chromeVeil)
+                                    .clickable { `in`.melo.presentation.screens.TogetherUi.show() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = meloPainter(R.drawable.rounded_group_24),
+                                    contentDescription = stringResource(R.string.together_title),
+                                    tint = androidx.compose.ui.graphics.Color(0xFF34C759)
+                                )
+                            }
                             Box(
                                 modifier = Modifier
                                     .size(height = 42.dp, width = 50.dp)

@@ -88,6 +88,7 @@ class MeloPlaybackService : MediaLibraryService() {
     private var discord: DiscordPresence? = null
     private var scrobbling: Scrobbling? = null
     private var upgrader: LosslessUpgrader? = null
+    private var together: `in`.melo.together.TogetherSync? = null
     // A failure in one of the service's side tasks (read-ahead, recovery, routing) is reported and
     // dropped: it must never take the player, and the music, down with it.
     private val effectsScope = kotlinx.coroutines.CoroutineScope(
@@ -332,6 +333,9 @@ class MeloPlaybackService : MediaLibraryService() {
         seedLastQueueIfEmpty(this, player)
         val car = AutoLibrary(this, effectsScope)
         mediaSession = MediaLibrarySession.Builder(this, player, car).setSessionActivity(intent).build().also(car::attach)
+        // A Together room follows or publishes this player for as long as the service runs.
+        `in`.melo.together.Together.init(this)
+        together = `in`.melo.together.TogetherSync(this, effectsScope) { facade }.also { it.start() }
         // The home-screen widgets and the Quick Settings tile draw what the player last did.
         player.addListener(object : androidx.media3.common.Player.Listener {
             override fun onEvents(player: androidx.media3.common.Player, events: androidx.media3.common.Player.Events) {
@@ -849,6 +853,7 @@ class MeloPlaybackService : MediaLibraryService() {
         discord?.close(); discord = null
         scrobbling?.close(); scrobbling = null
         upgrader?.close(); upgrader = null
+        together?.stop(); together = null
         effectsScope.cancel()
         outputReconfigureJob = null
         audioManager?.unregisterAudioDeviceCallback(outputDeviceCallback)

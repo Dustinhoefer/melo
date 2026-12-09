@@ -24,6 +24,10 @@
          A normal permission, granted at install. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <!-- Tap to Listen: a room link handed over NFC. Melo installs and runs without NFC. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
 
     <!-- Voice requests such as "play X on Melo" reach the media session's search, not an activity. -->
     <application
@@ -35,6 +39,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.Melo"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="false">
         <!-- Start disabled until Melo reads the persisted privacy preference in Application.onCreate. -->
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
@@ -60,6 +65,14 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
+        </service>
+        <!-- Answers as an NFC tag holding a room link, only while the room's Share sheet is open. -->
+        <service android:name=".together.TogetherTagService"
+            android:exported="true" android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/together_tag" />
         </service>
         <service android:name=".playback.MeloDownloadService"
             android:exported="false" android:foregroundServiceType="dataSync" />
@@ -99,6 +112,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="spotify" />
+            </intent-filter>
+            <!-- Melo Together room links: melo://together/<CODE>?server=<server>. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="melo" android:host="together" />
+            </intent-filter>
+            <!-- A room link read from a tag or a sharing phone: any Together server's invite page. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="https" android:host="*" android:pathPrefix="/invite/" />
+                <data android:scheme="http" android:host="*" android:pathPrefix="/invite/" />
             </intent-filter>
             <intent-filter android:label="@string/share_spotify_link">
                 <action android:name="android.intent.action.SEND" />

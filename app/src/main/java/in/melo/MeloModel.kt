@@ -841,6 +841,12 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             `in`.melo.playback.PlaybackSkips.skips.collect { skip -> mutableMessage.value = `in`.melo.playback.PlaybackSkips.message(app, skip) }
         }
+        viewModelScope.launch {
+            `in`.melo.together.Together.notices.collect { notice -> mutableMessage.value = app.getString(notice) }
+        }
+        viewModelScope.launch {
+            spotifyAccountProfile.collect { profile -> `in`.melo.together.Together.setProfile(profile?.displayName, profile?.imageUrl) }
+        }
         if (mutableGuest.value) installLibrary(emptyLibrary(), false)
         `in`.melo.data.addons.AddonResolver.init(app)
         viewModelScope.launch {
@@ -2551,6 +2557,8 @@ class MeloModel(private val app: Application) : AndroidViewModel(app) {
         radioAutoNoFreshSeedKey = null
         val tracks = withLocalFiles(queue)
         val selected = tracks.getOrNull(index)
+        // In a room the host picks the song; a listener's pick goes to the room's queue instead.
+        if (selected != null && `in`.melo.together.Together.queueFromListener(listOf(selected), playNext = false)) return
         if (selected != null && selected.isLocalTrack && selected.mediaUri == null) {
             mutableMessage.value = app.getString(`in`.melo.R.string.local_file_missing, selected.title); return
         }

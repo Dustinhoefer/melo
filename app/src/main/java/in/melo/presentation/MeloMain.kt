@@ -677,6 +677,8 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     `in`.melo.presentation.components.onboarding.OnboardingHost { library ->
         navController.navigateToTopLevelSafely(if (library) Screen.Library.route else Screen.Home.route)
     }
+    // Melo Together, over everything: opened from the top bar or the player, or by a room link.
+    `in`.melo.presentation.screens.TogetherHost(model)
     }
     }
 }

@@ -289,6 +289,7 @@ fun HomeGradientTopBar(
         ) {
             // While a newer Melo is waiting, its arrow takes the history button's place and brings
             // the update back up; history is still a tap away on the speed dial.
+            if (!`in`.melo.BuildConfig.IS_TV) TogetherTopButton()
             val context = androidx.compose.ui.platform.LocalContext.current
             val updater = remember(context) { `in`.melo.update.AppUpdater.get(context) }
             val pendingUpdate by updater.pendingRelease.collectAsState()
@@ -670,5 +671,22 @@ private fun OverlayPanelAction(label: String, icon: @Composable () -> Unit, onCl
             textAlign = TextAlign.Start,
             maxLines = 1,
         )
+    }
+}
+
+/**
+ * Melo Together's door in the top bar: two people, with a green dot while this phone is in a room.
+ */
+@Composable
+private fun TogetherTopButton() {
+    val room by `in`.melo.together.Together.state.collectAsState()
+    IconButton(onClick = `in`.melo.presentation.screens.TogetherUi::show, modifier = Modifier.size(48.dp)) {
+        Box {
+            Icon(meloPainter(R.drawable.rounded_group_24), stringResource(R.string.together_title))
+            if (room.inRoom) Box(
+                Modifier.align(Alignment.TopEnd).size(9.dp)
+                    .background(androidx.compose.ui.graphics.Color(0xFF34C759), androidx.compose.foundation.shape.CircleShape),
+            )
+        }
     }
 }

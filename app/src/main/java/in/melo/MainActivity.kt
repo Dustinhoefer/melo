@@ -87,7 +87,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         readFakeFold(intent)
-        pendingSharedLink.value = sharedSpotifyLink(intent)
+        // A room invite (a link, or a tap on a phone sharing its room) is Together's, not a Spotify link.
+        if (!`in`.melo.together.TogetherInvite.consume(intent)) pendingSharedLink.value = sharedSpotifyLink(intent)
         `in`.melo.widget.PlayerDeepLink.handle(intent)
         enableEdgeToEdge()
         openSplashIntoApp()
@@ -205,7 +206,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         readFakeFold(intent)
-        pendingSharedLink.value = sharedSpotifyLink(intent)
+        if (!`in`.melo.together.TogetherInvite.consume(intent)) pendingSharedLink.value = sharedSpotifyLink(intent)
         `in`.melo.widget.PlayerDeepLink.handle(intent)
     }
 

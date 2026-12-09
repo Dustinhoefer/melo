@@ -110,7 +110,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import `in`.melo.R
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
@@ -744,6 +746,19 @@ private fun CastControlsTabContent(
                 icon = MeloIcons.GraphicEq,
                 isActive = false,
                 onClick = onOpenAudioPipeline,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        // Listening on other phones too: Melo Together sits with the outputs, as a room is one more place the music plays.
+        if (!`in`.melo.BuildConfig.IS_TV) {
+            val room by `in`.melo.together.Together.state.collectAsStateWithLifecycle()
+            QuickSettingTile(
+                label = stringResource(R.string.together_title),
+                subtitle = if (room.inRoom) pluralStringResource(R.plurals.together_listening_count, room.members.size, room.members.size)
+                    else stringResource(R.string.together_tile_subtitle),
+                icon = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.rounded_group_24),
+                isActive = room.inRoom,
+                onClick = `in`.melo.presentation.screens.TogetherUi::show,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
