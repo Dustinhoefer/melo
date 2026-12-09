@@ -110,6 +110,7 @@ import `in`.melo.data.preferences.AppSettings
 import `in`.melo.data.preferences.navBarTabs
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlin.math.roundToInt
 
@@ -403,7 +404,25 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
         `in`.melo.ui.theme.LocalNowPlayingTint provides nowPlayingTint,
     ) {
     Box(Modifier.fillMaxSize()) {
-    Box(Modifier.fillMaxHeight().width(window.width - (sidePane ?: 0.dp))) {
+    // How far the side player has grown over the pages, 0 beside them to 1 in full screen.
+    val sideGrow = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    Box(
+        Modifier.fillMaxHeight().width(window.width - (sidePane ?: 0.dp))
+            .then(
+                // As the side player grows over them, the pages sink back and dim.
+                if (sidePane == null) Modifier else Modifier
+                    .graphicsLayer {
+                        val scale = 1f - SidePlayerPagesSink * sideGrow.floatValue
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        val dim = SidePlayerPagesDim * sideGrow.floatValue
+                        if (dim > 0f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = dim))
+                    }
+            )
+    ) {
     `in`.melo.sharedui.adaptive.ProvidePaneLayout {
     Scaffold(
         modifier = Modifier.fillMaxSize()
@@ -649,6 +668,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
             paneWidth = sidePane,
             fullScreenChosen = settings.sidePlayerFullScreen,
             onFullScreenChange = { full -> playerViewModel.updateSettings { it.copy(sidePlayerFullScreen = full) } },
+            onGrow = { sideGrow.floatValue = it },
             modifier = Modifier.align(Alignment.TopEnd),
         )
     }
@@ -675,24 +695,43 @@ private fun SidePlayerPane(
     paneWidth: androidx.compose.ui.unit.Dp,
     fullScreenChosen: Boolean,
     onFullScreenChange: (Boolean) -> Unit,
+    onGrow: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hasSong by remember {
         playerViewModel.stablePlayerState.map { it.currentSong != null }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = playerViewModel.stablePlayerState.value.currentSong != null)
     val fullScreen = fullScreenChosen && hasSong
-    androidx.activity.compose.BackHandler(enabled = fullScreen) { onFullScreenChange(false) }
     val laneWidth = windowWidth - paneWidth
     val reducedMotion = `in`.melo.presentation.utils.rememberReducedMotion()
-    // The pane's left edge: the lane's width beside the pages, the window's edge in full screen.
-    val edge by animateDpAsState(
-        targetValue = if (fullScreen) 0.dp else laneWidth,
-        animationSpec = `in`.melo.sharedui.theme.MeloMotion.emphasized(reducedMotion),
-        label = "SidePlayerEdge",
-    )
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // How far the pane has grown over the pages: 0 beside them, 1 in full screen.
+    val grow = remember { androidx.compose.animation.core.Animatable(if (fullScreen) 1f else 0f) }
+    LaunchedEffect(fullScreen) {
+        grow.animateTo(if (fullScreen) 1f else 0f, `in`.melo.sharedui.theme.MeloMotion.emphasized(reducedMotion))
+    }
+    LaunchedEffect(grow) { androidx.compose.runtime.snapshotFlow { grow.value }.collect(onGrow) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onGrow(0f) } }
+    // A back swipe in full screen draws the pane's edge in after the finger, as a preview of
+    // going back beside the pages; let go and it finishes, or springs back if the swipe is undone.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        androidx.activity.compose.PredictiveBackHandler(enabled = fullScreen) { progress ->
+            try {
+                progress.collect { grow.snapTo(1f - SidePlayerBackPreview * it.progress) }
+                onFullScreenChange(false)
+            } catch (_: kotlin.coroutines.cancellation.CancellationException) {
+                scope.launch { grow.animateTo(1f, `in`.melo.sharedui.theme.MeloMotion.decelerate(reducedMotion)) }
+            }
+        }
+    } else {
+        androidx.activity.compose.BackHandler(enabled = fullScreen) { onFullScreenChange(false) }
+    }
+    // Arriving beside the pages (a turn to landscape, a window made wider), the pane fades in.
+    val appear = remember { androidx.compose.animation.core.Animatable(if (reducedMotion) 1f else 0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, `in`.melo.sharedui.theme.MeloMotion.decelerate(reducedMotion)) }
     // Laid out at full size from the start of a grow to the end of a shrink.
-    val wide = fullScreen || edge < laneWidth - 0.5.dp
-    val contentWidth = if (wide) windowWidth else paneWidth
+    val wide by remember { androidx.compose.runtime.derivedStateOf { grow.value > 0.001f } }
+    val contentWidth = if (fullScreen || wide) windowWidth else paneWidth
     var showEmpty by remember { mutableStateOf(false) }
     LaunchedEffect(hasSong) {
         showEmpty = false
@@ -707,7 +746,13 @@ private fun SidePlayerPane(
         modifier
             .fillMaxHeight()
             .width(contentWidth)
+            .graphicsLayer {
+                val a = appear.value
+                alpha = a
+                translationX = (1f - a) * SidePlayerArriveShift.toPx()
+            }
             .drawWithContent {
+                val edge = laneWidth * (1f - grow.value)
                 val left = (edge - (windowWidth - contentWidth)).toPx().coerceAtLeast(0f)
                 clipRect(left = left) { this@drawWithContent.drawContent() }
                 drawRect(
@@ -763,6 +808,18 @@ private fun SidePlayerPane(
 
 /** How long the side player waits with nothing playing before it says so. */
 private const val SidePlayerEmptyGraceMillis = 1500L
+
+/** How much smaller the pages get with the side player grown over them. */
+private const val SidePlayerPagesSink = 0.03f
+
+/** How dark the pages get with the side player grown over them. */
+private const val SidePlayerPagesDim = 0.25f
+
+/** How much of the way back beside the pages a full back swipe previews. */
+private const val SidePlayerBackPreview = 0.2f
+
+/** How far in from the right the side player slides as it arrives. */
+private val SidePlayerArriveShift = 24.dp
 
 /** How far a page has to scroll one way before the tab bar folds, or opens back out. */
 private val NavFoldScrollThreshold = 48.dp

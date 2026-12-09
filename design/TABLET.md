@@ -1,6 +1,6 @@
 # Melo on big screens: the plan
 
-Status: Phases 0 to 3 are committed. Phase 4's two-pane pages were built, tried and dropped. Phase 5 is a plan.
+Status: Phases 0 to 3 and 5 are done. Phase 4's two-pane pages were built, tried and dropped.
 Test device: Xiaomi Pad 7. That's 777 dp wide in portrait and 1164 x 777 dp in landscape (sw777).
 
 ## 1. Where we are
@@ -145,7 +145,7 @@ All motion goes through new **sharedUi `MeloMotion` tokens**. Each token honours
 2. **Sheet to docked (crossing 840 dp).** Each class change is a crossfade with a slight scale (0.98 to 1). The player keeps its song, position and queue scroll, because the state is hoisted above both presentations.
 3. **Pane full-screen grow.**
    - The player is laid out at its target size up front and revealed by an animated clip edge (380 ms Emphasized). Animating its layout size would reflow every frame.
-   - The lane scales to 0.97 and dims 20% underneath. The header content fades out in 90 ms, then in over 280 ms.
+   - The lane scales to 0.97 and dims 25% underneath. The header content fades out in 90 ms, then in over 280 ms.
 4. **First song in the pane.** A `SharedTransitionLayout` at the root lets the tapped cover fly into the pane's art slot. The same scope later serves the mini player and detail covers on phones.
 5. **Lane navigation.** The slide distance is a fraction of the *lane* width, not the window. Tabs fade through (90 ms out, then fade and grow in).
 6. **Two-pane Settings and Library.** The right pane slides in from 8% with a fade. The list selection animates as a moving highlight.
@@ -203,7 +203,7 @@ Screenshots come from `.shots/pad.sh` at each step.
 | **2: Medium polish** (done) | square cover on tall portrait; lyrics at reading width; foldables (fold reading, tabletop player, Fold inner screen); keyboard and right-click | Pad portrait and foldables feel designed |
 | **3: Docked player** (done) | `PlayerPresentation.Docked`, `PaneScaffold`, queue and lyrics in the pane, Nothing-playing, full-screen grow, Split/Classic setting, predictive back | the tablet landmark feature |
 | **4: Two-pane pages** (dropped) | Settings list-detail, Library list-detail, book posture across the hinge | uses 1280 dp+ and foldables |
-| **5: Motion polish** | shared-element cover flight, `animateBounds` reflow, crossfade between classes | everything glides |
+| **5: Motion polish** (done) | side player arriving, pages sinking under the full-screen grow, predictive back on it | the side player feels physical |
 
 Each phase builds and ships on its own, and phone layouts must stay identical after each one.
 
@@ -242,3 +242,10 @@ Each phase builds and ships on its own, and phone layouts must stay identical af
 - **`UnifiedPlayerSheetV2` is large and tuned for phones.** The docked mode should *wrap* `FullPlayerContent` rather than add branches inside the sheet, so phone behaviour can't regress.
 - **Blur cost on a 3200 x 2136 screen.** Cap the blur radius and size the render-effect layers to the pane, not the window.
 - **Two players must never be live at once** during the class crossfade. Keep one `FullPlayerContent` instance that moves, or freeze the outgoing one.
+
+**What Phase 5 did, and what it left out:**
+- The side player arrives (a turn to landscape, a window made wider) with a fade and a 24 dp slide in from the right (`EmphasizedDecelerate`).
+- The full-screen grow is one 0 to 1 value (`Emphasized`). The pane's clip edge follows it, and the pages under it sink to 97% and dim by 25%, both in the draw phase so nothing recomposes per frame. Phones never get the layer.
+- Predictive back on the full-screen pane: the edge follows the swipe up to a fifth of the way back beside the pages; letting go finishes the shrink, and an undone swipe springs back. Below Android 14 Back still just shrinks it.
+- Left out: the cover flying into the pane (the pane is always open, so there is no moment for it), `animateBounds` reflow of grids, the hover lift, and lane-width page slides (page slides already use fixed 24 and 48 dp distances, so they look the same in the lane).
+- Checked on the Pad in landscape: grow, back swipe part way and released, rotation into docked without a restart.
