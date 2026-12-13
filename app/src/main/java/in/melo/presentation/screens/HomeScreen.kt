@@ -100,6 +100,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.node.invalidateMeasurement
 import kotlinx.coroutines.withContext
 import `in`.melo.R
 import `in`.melo.utils.formatSongCount
