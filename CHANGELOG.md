@@ -1,5 +1,22 @@
 # Changelog
 
+## Melo 1.5.1
+
+### UI
+
+- Header avatar is the account and settings hub: history stays in the top bar, customize Home and updates live in the avatar menu.
+- Raw shapes and fonts route through Melo design tokens, including Together room codes.
+- Artist dial stays off the vertical-scroll frame; Home dial height stays off chip measure.
+
+### Performance
+
+- Home scroll work after the held-menu merge, with a baseline profile for the first scroll.
+- CI build fixes with the token work: `gradlew` executable bit, larger Kotlin/Gradle heaps, and phoneDebug lint clears.
+
+### Under the hood
+
+- Wave-1 toolchain and library bumps (AGP/Gradle, compileSdk 37.2, AndroidX/Ktor patches).
+
 ## Melo 1.5.0
 
 ### Melo Together
