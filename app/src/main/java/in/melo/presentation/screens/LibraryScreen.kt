@@ -410,6 +410,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
 
     // A playlist made from a folder picked here, as the import dialog does.
     val failedImport = stringResource(R.string.import_failed)
+    val folderPermissionDenied = stringResource(R.string.import_folder_permission)
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) scope.launch {
             try { navController.openMusic(ui, model.importFolder(uri)) }
@@ -419,7 +420,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
     }
     val folderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { model.refreshLocalTracks(); folderPicker.launch(null) }
-        else model.showMessage(context.getString(R.string.import_folder_permission))
+        else model.showMessage(folderPermissionDenied)
     }
 
     val spotifyName = stringResource(R.string.library_source_spotify)
